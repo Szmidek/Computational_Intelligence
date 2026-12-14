@@ -761,6 +761,8 @@ def experiments(stage, repeats):
                     repeats
                 )
 
+                
+
             for move in ("swap", "insert"):
 
                 run_config(
@@ -806,6 +808,20 @@ def experiments(stage, repeats):
                     "T0": temps["invert"],
                     "alpha": alpha,
                     "L": 200,
+                    "Tmin": 0.001
+                },
+                repeats
+            )
+
+        for L in (50, 100, 200, 500):
+
+            run_config(
+                n, d, "B3", "SA", "invert",
+                "L", L,
+                {
+                    "T0": temps["invert"],
+                    "alpha": 0.99,
+                    "L": L,
                     "Tmin": 0.001
                 },
                 repeats
