@@ -289,20 +289,56 @@ def krzyzuj(p1, p2, metoda, rng):
 
 
 def rodzice(pop, koszty, selekcja, rng, ile):
+    n = len(pop)
 
-    N = len(pop)
+    if n < 2 or ile % 2:
+        raise ValueError("Potrzeba co najmniej 2 osobników i parzystej liczby rodziców.")
+
+    indeksy = list(range(n))
+
     if selekcja == "turniej":
-        return [pop[min(rng.sample(range(N), 3))] for _ in range(ile)]
-    if selekcja == "ruletka":
+        wagi = None
+
+    elif selekcja == "ruletka":
         wagi = [1 / max(x, EPS) for x in koszty]
+
     elif selekcja == "ruletka2":
         wagi = [koszty[-1] - x + EPS for x in koszty]
+
     elif selekcja == "ranking":
-        wagi = list(range(N, 0, -1))
+        wagi = list(range(n, 0, -1))
+
     else:
         raise ValueError(selekcja)
-    return rng.choices(pop, weights=wagi, k=ile)
 
+    def wybierz(kandydaci):
+
+        if selekcja == "turniej":
+            grupa = rng.sample(kandydaci, min(3, len(kandydaci)))
+            return min(grupa)
+
+        w = [wagi[j] for j in kandydaci]
+
+        return rng.choices(kandydaci, weights=w, k=1)[0]
+
+    wynik = []
+
+    for _ in range(ile // 2):
+
+    
+        i = wybierz(indeksy)
+
+   
+        inni = [j for j in indeksy if pop[j] != pop[i]]
+
+        if not inni:
+            inni = [j for j in indeksy if j != i]
+
+        j = wybierz(inni)
+
+        wynik.extend([pop[i], pop[j]])
+
+    return wynik
 
 def ga(D, rng, rodzaj="invert", selekcja="turniej", krzyzowanie="OX",
        pm=0.2, pc=0.9, populacja=60, pokolenia=120, elita=2, seed_nn=False):
@@ -326,7 +362,7 @@ def ga(D, rng, rodzaj="invert", selekcja="turniej", krzyzowanie="OX",
         r = rodzice(pop, koszty, selekcja, rng, 2 * (populacja - elita))
         for i in range(0, len(r), 2):
             dziecko = r[i].copy()
-            if rng.random() < pc:
+            if rng.random() < pc and r[i] != r[i+1]:
                 dziecko = krzyzuj(r[i], r[i+1], krzyzowanie, rng)
             if rng.random() < pm:
                 dziecko = mutuj(dziecko, rodzaj, rng)
