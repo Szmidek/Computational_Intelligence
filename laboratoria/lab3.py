@@ -10,16 +10,18 @@ MIASTA = [29, 48, 76, 127]
 POWTORZENIA = 10
 N = 100
 G = 300
-FOLDER = Path(__file__).parent
+BASE_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = BASE_DIR / "dane"
+RESULTS_DIR = BASE_DIR / "wyniki" / "laboratoria"
 
 
 def wczytaj(n):
     nazwa = 'Przykład_TSP_29.xlsx' if n == 29 else f'Dane_TSP_{n}.xlsx'
-    plik = FOLDER / nazwa
+    plik = DATA_DIR / nazwa
     if n == 29 and not plik.exists():
-        plik = FOLDER / 'Przyklad_TSP_29.xlsx'
+        plik = DATA_DIR / 'Przyklad_TSP_29.xlsx'
     if not plik.exists():
-        raise FileNotFoundError(f'Brakuje {nazwa} obok skryptu w {FOLDER}')
+        raise FileNotFoundError(f'Brakuje {nazwa} w folderze {DATA_DIR}')
 
  
     skoroszyt = load_workbook(plik, data_only=True, read_only=True)
@@ -251,7 +253,7 @@ def eksperymenty(n, excel, D):
         
         tabela.auto_filter.ref = tabela.dimensions
         trasy.auto_filter.ref = trasy.dimensions
-        excel.save(FOLDER / 'wyniki' / 'Lab3_wyniki.xlsx')
+        excel.save(RESULTS_DIR / 'Lab3_wyniki.xlsx')
 
 
 def naglowek(arkusz):
@@ -262,7 +264,7 @@ def naglowek(arkusz):
 
 
 if __name__ == '__main__':
-    (FOLDER / 'wyniki').mkdir(exist_ok=True)
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     excel = Workbook()
     tabela = excel.active
     tabela.title = 'Podsumowanie'
@@ -274,4 +276,4 @@ if __name__ == '__main__':
     for n in MIASTA:
         print('Zaczynam TSP', n, flush=True)
         eksperymenty(n, excel, macierze[n])
-    print('Gotowe:', FOLDER / 'wyniki' / 'Lab3_wyniki.xlsx')
+    print('Gotowe:', RESULTS_DIR / 'Lab3_wyniki.xlsx')

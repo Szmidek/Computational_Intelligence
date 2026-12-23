@@ -12,7 +12,9 @@ import numpy as np
 import pandas as pd
 
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = BASE_DIR / "dane"
+RESULTS_DIR = BASE_DIR / "wyniki" / "laboratoria"
 
 FILES = {
     29: "Przykład_TSP_29.xlsx",
@@ -26,7 +28,7 @@ EPS = 1e-8
 
 
 def load_distances(filename):
-    df = pd.read_excel(BASE_DIR / filename, index_col=0)
+    df = pd.read_excel(DATA_DIR / filename, index_col=0)
     d = df.to_numpy(dtype=float, copy=True)
 
     if d.shape[0] != d.shape[1]:
@@ -541,10 +543,10 @@ def experiments(stage, repeats):
 
     nn_min = {}
 
-    if (BASE_DIR / "Wyniki_NN.xlsx").exists():
+    if (RESULTS_DIR / "Wyniki_NN.xlsx").exists():
 
         nn = pd.read_excel(
-            BASE_DIR / "Wyniki_NN.xlsx",
+            RESULTS_DIR / "Wyniki_NN.xlsx",
             sheet_name="Podsumowanie"
         )
 
@@ -899,7 +901,8 @@ def experiments(stage, repeats):
         in enumerate(b0_example())
     ]
 
-    out = BASE_DIR / f"Wyniki_Lab2_{stage.upper()}.xlsx"
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    out = RESULTS_DIR / f"Wyniki_Lab2_{stage.upper()}.xlsx"
 
     with pd.ExcelWriter(out, engine="openpyxl") as writer:
 

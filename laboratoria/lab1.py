@@ -6,11 +6,13 @@ import numpy as np
 import pandas as pd
 
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = BASE_DIR / "dane"
+RESULTS_DIR = BASE_DIR / "wyniki" / "laboratoria"
 
 
 def load_distances(filename):
-    df = pd.read_excel(BASE_DIR / filename, index_col=0)
+    df = pd.read_excel(DATA_DIR / filename, index_col=0)
 
     d = df.to_numpy(dtype=float)
 
@@ -131,7 +133,8 @@ summary_df = pd.DataFrame(summary)
 all_results_df = pd.DataFrame(all_results)
 best_routes_df = pd.DataFrame(best_routes)
 
-output_file = BASE_DIR / "Wyniki_NN.xlsx"
+RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+output_file = RESULTS_DIR / "Wyniki_NN.xlsx"
 
 with pd.ExcelWriter(output_file, engine="openpyxl") as writer:
 
