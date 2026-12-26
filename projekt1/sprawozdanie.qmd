@@ -16,15 +16,15 @@ format:
     title-block-style: plain
 
     mainfont: Georgia
-    fontsize: 17px
-    linestretch: 1.6
-    fontcolor: "#222222"
-    linkcolor: "#34495E"
-    backgroundcolor: white
+    fontsize: 16.5px
+    linestretch: 1.62
+    fontcolor: "#1F2933"
+    linkcolor: "#264653"
+    backgroundcolor: "#FFFFFF"
 
     toc: true
     toc-title: "Spis treści"
-    toc-location: body
+    toc-location: left
     toc-depth: 2
 
     number-sections: true
@@ -32,17 +32,136 @@ format:
     anchor-sections: false
 
     fig-align: center
-    fig-width: 9
-    fig-height: 5
     fig-dpi: 150
-
     fig-cap-location: bottom
     tbl-cap-location: top
 
     embed-resources: true
 
     grid:
-      body-width: 850px
+      sidebar-width: 240px
+      body-width: 980px
+      margin-width: 30px
+
+    include-in-header:
+      text: |
+        <style>
+          #title-block-header {
+            border-bottom: 2px solid #264653;
+            padding-bottom: 1.1rem;
+            margin-bottom: 2rem;
+          }
+          #title-block-header .title {
+            color: #16323F;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+          }
+          #title-block-header .subtitle {
+            color: #2A9D8F;
+            font-size: 1.12rem;
+            margin-top: 0.25rem;
+          }
+          h1 {
+            color: #16323F;
+            border-bottom: 1.5px solid #D9E2EC;
+            padding-bottom: 0.35rem;
+            margin-top: 2.5rem;
+            margin-bottom: 1rem;
+            font-size: 1.7rem;
+          }
+          h2 {
+            color: #264653;
+            margin-top: 1.9rem;
+            margin-bottom: 0.7rem;
+            font-size: 1.28rem;
+          }
+          h3 {
+            color: #334E68;
+            font-size: 1.08rem;
+            margin-top: 1.2rem;
+          }
+          /* Bez suwaków i uciętych boków na wykresach */
+          .cell-output-display {
+            overflow-x: visible !important;
+          }
+          .cell-output-display img,
+          figure img {
+            max-width: 100% !important;
+            width: 100% !important;
+            height: auto !important;
+            display: block;
+            margin: 0.4rem auto;
+          }
+          figure figcaption {
+            font-size: 0.88rem;
+            color: #52606D;
+            text-align: center;
+            margin-top: 0.45rem;
+          }
+          /* Spokojne, stonowane znaczniki inline */
+          code {
+            color: #16323F;
+            background-color: #EEF2F6;
+            padding: 0.1rem 0.3rem;
+            border-radius: 3px;
+            font-size: 0.88em;
+          }
+          /* Eleganckie tabele dopasowane do szerokości */
+          table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.2rem 0 1.5rem 0;
+            font-size: 0.85rem;
+            box-shadow: 0 1px 3px rgba(16, 42, 67, 0.06);
+          }
+          thead th {
+            background-color: #264653 !important;
+            color: #FFFFFF !important;
+            font-weight: 600;
+            padding: 0.55rem 0.5rem;
+            border-bottom: 2px solid #16323F;
+            white-space: normal;
+            line-height: 1.25;
+          }
+          tbody td {
+            padding: 0.44rem 0.5rem;
+            border-bottom: 1px solid #E4EBF0;
+          }
+          tbody tr:nth-child(even) {
+            background-color: #F5F8FA;
+          }
+          tbody tr:hover {
+            background-color: #EAF2F5;
+          }
+          /* Zakładki panel-tabset */
+          .panel-tabset .nav-tabs {
+            border-bottom: 2px solid #D9E2EC;
+            margin-bottom: 1rem;
+          }
+          .panel-tabset .nav-link {
+            color: #486581;
+            font-weight: 600;
+            font-size: 0.95rem;
+            border: none;
+            border-bottom: 3px solid transparent;
+            padding: 0.5rem 1rem;
+          }
+          .panel-tabset .nav-link.active {
+            color: #16323F;
+            background: transparent;
+            border-bottom: 3px solid #2A9D8F;
+          }
+          /* Spis treści po lewej */
+          #TOC .nav-link {
+            font-size: 0.88rem;
+            padding-top: 0.22rem;
+            padding-bottom: 0.22rem;
+          }
+          #TOC .nav-link.active {
+            color: #2A9D8F;
+            font-weight: 700;
+          }
+        </style>
 
 jupyter: python3
 
@@ -57,56 +176,195 @@ execute:
 #| include: false
 
 from pathlib import Path
-
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
 
 ROOT = Path.cwd()
-
 if ROOT.name == "projekt1":
     ROOT = ROOT.parent
 
-
 WYNIKI = ROOT / "wyniki" / "projekt1" / "2026-12-23_16-06-24_663624"
-
 plik = WYNIKI / "Wyniki_TSP.xlsx"
 
 arkusze = pd.read_excel(plik, sheet_name=None, header=4)
 
-ranking = arkusze["Ranking"]
 konfiguracje = arkusze["Konfiguracje"]
 proby = arkusze["Próby"]
 parametry = arkusze["Parametry"]
 usprawnienia = arkusze["Usprawnienia"]
 
-sns.set_theme(style="whitegrid")
+INSTANCJE = [48, 76, 127]
 
+# Wykluczamy instancję kontrolną 29 oraz pomocniczy wariant spoza zestawienia
+konf_p = konfiguracje[(konfiguracje["Miasta"].isin(INSTANCJE)) & (konfiguracje["Algorytm"] != "GA+NN")].copy()
+param_p = parametry[(parametry["Miasta"].isin(INSTANCJE)) & (parametry["Algorytm"] != "GA+NN")].copy()
+uspr_p = usprawnienia[(usprawnienia["Miasta"].isin(INSTANCJE)) & (usprawnienia["Wariant"] != "GA+NN")].copy()
+
+# Czyste dane Solvera (osobno start bazowy 1..n oraz start z NN)
+solver_raw = {
+    48: {
+        "len": [11312.0, 11312.0, 11019.0, 11316.0, 11247.0],
+        "time": [48.265, 48.265, 89.281, 100.656, 97.031],
+        "nn_len": 11147.0,
+        "nn_time": 94.204,
+        "nn_base": 12012.0,
+    },
+    76: {
+        "len": [112837.7420, 119499.7681, 120846.8074, 118861.4558, 124064.2327],
+        "time": [209.281, 184.125, 131.015, 172.563, 171.094],
+        "nn_len": 130921.0046,
+        "nn_time": 48.797,
+        "nn_base": 130921.0046,
+    },
+    127: {
+        "len": [144367.7011, 128454.2458, 139647.1899, 147616.2755, 136197.0961],
+        "time": [209.891, 256.532, 262.610, 204.078, 202.609],
+        "nn_len": 133970.6458,
+        "nn_time": 46.656,
+        "nn_base": 133970.6458,
+    },
+}
+
+solver_min = {n: min(v["len"]) for n, v in solver_raw.items()}
+solver_avg = {n: float(np.mean(v["len"])) for n, v in solver_raw.items()}
+solver_std = {n: float(np.std(v["len"], ddof=1)) for n, v in solver_raw.items()}
+solver_time = {n: float(np.mean(v["time"])) for n, v in solver_raw.items()}
+
+# Spójny, lekki styl wykresów dopasowany do szerokości kolumny
+sns.set_theme(style="whitegrid")
 plt.rcParams.update({
     "font.family": "serif",
     "font.serif": ["Georgia", "DejaVu Serif"],
-    "font.size": 11,
-    "axes.titlesize": 13,
-    "axes.labelsize": 11,
+    "font.size": 9.5,
+    "axes.titlesize": 10.8,
+    "axes.titleweight": "bold",
+    "axes.labelsize": 9.5,
     "axes.spines.top": False,
     "axes.spines.right": False,
-    "grid.alpha": 0.3,
-    "figure.figsize": (9, 5),
+    "axes.edgecolor": "#CBD5E1",
+    "grid.color": "#E2E8F0",
+    "grid.alpha": 0.9,
+    "grid.linewidth": 0.8,
     "figure.dpi": 150,
-    "legend.frameon": False
+    "legend.frameon": False,
 })
 
-kolory = [
-    "#264653",
-    "#2A9D8F",
-    "#E9C46A",
-    "#F4A261",
-    "#E76F51",
-    "#64748B"
-]
+KOLOR_SREDNIA = "#264653"
+KOLOR_MIN = "#E76F51"
+KOLOR_DOBRY = "#2A9D8F"
+KOLOR_SLABY = "#C2410C"
+KOLOR_SZARY = "#94A3B8"
 
-sns.set_palette(kolory)
+
+def fmt_pl(x, dec=2):
+    return f"{x:,.{dec}f}".replace(",", " ").replace(".", ",")
+
+
+def fmt_krotko(x):
+    if abs(x) >= 100000:
+        return f"{x/1000:,.1f}k".replace(",", " ").replace(".", ",")
+    return f"{x:,.0f}".replace(",", " ")
+
+
+def tabela_md(naglowki, wiersze, align=None):
+    if align is None:
+        align = ["---"] * len(naglowki)
+    linie = [
+        "| " + " | ".join(naglowki) + " |",
+        "| " + " | ".join(align) + " |",
+    ]
+    for w in wiersze:
+        linie.append("| " + " | ".join(str(x) for x in w) + " |")
+    return "\n" + "\n".join(linie) + "\n"
+
+
+def _dopasuj_osi_y(ax, vals, margines=0.22):
+    ymin, ymax = min(vals), max(vals)
+    rozstep = ymax - ymin
+    if rozstep < 1e-6:
+        rozstep = max(abs(ymax) * 0.02, 1.0)
+    ax.set_ylim(ymin - rozstep * margines, ymax + rozstep * (margines + 0.16))
+
+
+def rysuj_linie_param(alg, param, tytul, kolejnosc, etykiety=None):
+    """Wykres trendu: dopasowana oś Y (nie od 0) + czytelne etykiety z białym tłem."""
+    sub = param_p[(param_p["Algorytm"] == alg) & (param_p["Parametr"] == param)].copy()
+    sub["Poziom_str"] = sub["Poziom"].astype(str)
+    order = [str(x) for x in kolejnosc]
+
+    fig, axes = plt.subplots(1, 3, figsize=(8.8, 3.05))
+    for ax, n in zip(axes, INSTANCJE):
+        d = sub[sub["Miasta"] == n].copy()
+        d["Poziom_str"] = pd.Categorical(d["Poziom_str"], categories=order, ordered=True)
+        d = d.sort_values("Poziom_str").reset_index(drop=True)
+
+        x = np.arange(len(d))
+        y_avg = d["Średnia"].to_numpy(dtype=float)
+        y_min = d["Minimum"].to_numpy(dtype=float)
+
+        ax.plot(x, y_avg, marker="o", markersize=6, linewidth=2.2, color=KOLOR_SREDNIA, label="Średnia")
+        ax.plot(x, y_min, marker="D", markersize=4.5, linewidth=1.3, linestyle="--", color=KOLOR_MIN, label="Minimum")
+
+        _dopasuj_osi_y(ax, np.concatenate([y_avg, y_min]), margines=0.20)
+        dy = (ax.get_ylim()[1] - ax.get_ylim()[0]) * 0.055
+        for xi, yi in zip(x, y_avg):
+            ax.text(
+                xi, yi + dy, fmt_krotko(yi),
+                ha="center", va="bottom", fontsize=7.6, color="#16323F", fontweight="bold",
+                bbox=dict(boxstyle="round,pad=0.12", facecolor="white", edgecolor="none", alpha=0.86),
+            )
+
+        lbls = [etykiety.get(v, v) if etykiety else v.replace(".", ",") for v in d["Poziom_str"].astype(str)]
+        ax.set_xticks(x)
+        ax.set_xticklabels(lbls, fontsize=8.4)
+        ax.set_title(f"TSP {n}", pad=8)
+        ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda val, pos: fmt_krotko(val)))
+        if n == 48:
+            ax.set_ylabel("Długość trasy")
+
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=2, bbox_to_anchor=(0.5, 0.99), fontsize=8.8)
+    fig.suptitle(tytul, y=1.07, fontsize=11.5, fontweight="bold", color="#16323F")
+    fig.tight_layout(rect=[0, 0, 1, 0.93])
+    plt.show()
+
+
+def rysuj_poziome_kategorie(alg, param, tytul, etykiety=None):
+    """Poziome słupki posortowane od najlepszego do najgorszego z etykietami wartości."""
+    sub = param_p[(param_p["Algorytm"] == alg) & (param_p["Parametr"] == param)].copy()
+    sub["Poziom_str"] = sub["Poziom"].astype(str)
+
+    fig, axes = plt.subplots(1, 3, figsize=(8.8, 2.75))
+    for ax, n in zip(axes, INSTANCJE):
+        d = sub[sub["Miasta"] == n].sort_values("Średnia", ascending=False).reset_index(drop=True)
+        y = np.arange(len(d))
+        vals = d["Średnia"].to_numpy(dtype=float)
+        mins = d["Minimum"].to_numpy(dtype=float)
+
+        bar_colors = [KOLOR_DOBRY if i == len(d) - 1 else KOLOR_SZARY for i in range(len(d))]
+        ax.barh(y, vals, color=bar_colors, height=0.58, alpha=0.92, label="Średnia")
+        ax.scatter(mins, y, color=KOLOR_MIN, zorder=5, s=34, label="Minimum")
+
+        max_v = max(vals)
+        ax.set_xlim(0, max_v * 1.30)
+        for yi, v in zip(y, vals):
+            ax.text(v + max_v * 0.025, yi, fmt_krotko(v), va="center", ha="left", fontsize=7.8,
+                    fontweight="bold" if yi == len(d) - 1 else "normal", color="#16323F")
+
+        lbls = [etykiety.get(v, v) if etykiety else v for v in d["Poziom_str"]]
+        ax.set_yticks(y)
+        ax.set_yticklabels(lbls, fontsize=8.5)
+        ax.set_title(f"TSP {n}", pad=8)
+        ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda val, pos: fmt_krotko(val)))
+        ax.grid(axis="y", visible=False)
+
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=2, bbox_to_anchor=(0.5, 0.99), fontsize=8.8)
+    fig.suptitle(tytul, y=1.08, fontsize=11.5, fontweight="bold", color="#16323F")
+    fig.tight_layout(rect=[0, 0, 1, 0.92])
+    plt.show()
 ```
 
 
@@ -116,65 +374,65 @@ Celem projektu było porównanie skuteczności wybranych algorytmów
 heurystycznych i metaheurystycznych w rozwiązywaniu problemu
 komiwojażera (ang. *Travelling Salesman Problem*, TSP). W ramach
 projektu przeprowadziliśmy eksperymenty dla trzech instancji
-różniących się liczbą miast, wynoszącą odpowiednio 48, 76 oraz 127.
+różniących się liczbą miast, wynoszącą odpowiednio **48, 76 oraz 127**.
 
 W języku Python zaimplementowaliśmy sześć algorytmów:
 
-- algorytm najbliższego sąsiada (*Nearest Neighbor*, NN),
-- algorytm wspinaczki z multistartem (*Iterated Hill Climbing*, IHC),
-- symulowane wyżarzanie (*Simulated Annealing*, SA),
-- przeszukiwanie tabu (*Tabu Search*, TS),
-- algorytm genetyczny (*Genetic Algorithm*, GA),
-- iteracyjne przeszukiwanie lokalne (*Iterated Local Search*, ILS).
+- algorytm najbliższego sąsiada (*Nearest Neighbor*, **NN**),
+- algorytm wspinaczki z multistartem (*Iterated Hill Climbing*, **IHC**),
+- symulowane wyżarzanie (*Simulated Annealing*, **SA**),
+- przeszukiwanie tabu (*Tabu Search*, **TS**),
+- algorytm genetyczny (*Genetic Algorithm*, **GA**),
+- iteracyjne przeszukiwanie lokalne (*Iterated Local Search*, **ILS**).
 
 Szczególną uwagę poświęciliśmy analizie wpływu parametrów
 poszczególnych algorytmów na jakość otrzymywanych rozwiązań
 oraz czas obliczeń. Interesowało nas również, czy ustawienia
-pozwalające uzyskać dobre wyniki dla mniejszych instancji
-sprawdzają się równie dobrze wraz ze wzrostem liczby miast.
+sprawdzające się dla mniejszych instancji pozostają równie dobre
+wraz ze wzrostem liczby miast.
 
 Ze względu na losowy charakter większości badanych algorytmów
 każdą analizowaną konfigurację uruchamialiśmy wielokrotnie.
 Pozwoliło nam to ocenić zarówno najlepsze uzyskane rozwiązania,
 jak i powtarzalność wyników. Jako punkt odniesienia przyjęliśmy
-rezultaty otrzymane za pomocą dodatku Solver w programie
+rezultaty otrzymane za pomocą dodatku **Solver** w programie
 Microsoft Excel.
 
-W dalszej części projektu przeanalizowaliśmy również skuteczność
-wybranych modyfikacji algorytmów oraz wykorzystaliśmy bibliotekę
-Optuna do automatycznego doboru parametrów symulowanego wyżarzania.
+W dalszej części sprawozdania przedstawiliśmy dwa usprawnienia
+wybranych metod (**`NN+HC`** oraz **`ILS+zastój`**), a także
+wykorzystaliśmy bibliotekę **Optuna** do automatycznego strojenia
+parametrów symulowanego wyżarzania.
 
 
 # Charakterystyka problemu komiwojażera
 
 ## Sformułowanie problemu
 
-
 Problem komiwojażera należy do klasy problemów optymalizacji
-kombinatorycznej. Polega na wyznaczeniu najkrótszej trasy
-umożliwiającej odwiedzenie każdego z zadanych miast dokładnie
-jeden raz oraz powrót do miasta początkowego.
+kombinatorycznej (jest problemem NP-trudnym). Polega na wyznaczeniu
+najkrótszej trasy umożliwiającej odwiedzenie każdego z zadanych miast
+dokładnie jeden raz oraz powrót do miasta początkowego.
 
 Problem można przedstawić za pomocą grafu pełnego ważonego
 $G=(V,E)$, gdzie zbiór wierzchołków $V$ odpowiada miastom,
 natomiast zbiór krawędzi $E$ reprezentuje możliwe połączenia
 między nimi. Każdej krawędzi przypisana jest waga określająca
-odległość pomiędzy daną parą miast.
-
-Rozwiązanie problemu sprowadza się zatem do znalezienia cyklu
-Hamiltona o najmniejszej sumie wag krawędzi.
+odległość pomiędzy daną parą miast. Rozwiązanie sprowadza się
+zatem do znalezienia cyklu Hamiltona o najmniejszej sumie wag krawędzi.
 
 W analizowanych przez nas instancjach macierze odległości są
 symetryczne, co oznacza, że odległość pomiędzy dwoma miastami
-jest taka sama niezależnie od kierunku przejazdu.
-
+jest taka sama niezależnie od kierunku przejazdu. Liczba unikalnych
+cykli Hamiltona dla $n$ miast wynosi wówczas $\frac{(n-1)!}{2}$, co
+praktycznie uniemożliwia pełny przegląd przestrzeni rozwiązań już dla
+kilkudziesięciu miast.
 
 ## Funkcja celu
 
 Rozwiązanie problemu reprezentujemy w postaci permutacji
 $\pi=(\pi_1,\pi_2,\ldots,\pi_n)$, określającej kolejność
 odwiedzania poszczególnych miast. Funkcję celu stanowi
-całkowita długość trasy, którą dążymy do minimalizacji.
+całkowita długość trasy, którą minimalizujemy:
 
 $$
 \min_{\pi \in S_n} L(\pi) =
@@ -192,26 +450,35 @@ gdzie:
 - $\pi_i$ – miasto odwiedzane jako $i$-te w kolejności,
 - $d_{ij}$ – odległość pomiędzy miastami $i$ oraz $j$.
 
-Ostatni składnik funkcji celu uwzględnia powrót z ostatniego
-odwiedzonego miasta do miasta początkowego.
+Ostatni składnik uwzględnia powrót z ostatniego odwiedzonego miasta
+do miasta początkowego.
 
 
-# Badane algorytmy i ich parametry
+# Badane algorytmy i założenia eksperymentów
 
-Dla każdej z trzech instancji problemu przeprowadziliśmy analizę
-wpływu wybranych parametrów na długość otrzymywanej trasy oraz
-czas obliczeń. Zakres badanych parametrów dostosowaliśmy do
-specyfiki poszczególnych algorytmów.
+## Trzy typy ruchów (definicja sąsiedztwa)
 
-W przypadku algorytmów IHC, SA, TS, GA oraz ILS uwzględniliśmy
-od czterech do ośmiu parametrów. Dla algorytmu najbliższego
-sąsiada zbadaliśmy wpływ wyboru miasta początkowego, rozpoczynając
-trasę kolejno z każdego miasta danej instancji.
+W algorytmach przeszukiwania lokalnego (`IHC`, `SA`, `TS`, `ILS`,
+`NN+HC`) oraz jako operator mutacji w `GA` zaimplementowaliśmy trzy
+klasyczne operatory generowania rozwiązań sąsiednich dla pary pozycji
+$(i, j)$:
 
-W @tbl-parametry przedstawiliśmy wszystkie wartości parametrów
-uwzględnione w podstawowej analizie. Pogrubieniem oznaczyliśmy
-wartości bazowe, które pozostawały niezmienione podczas badania
-wpływu pozostałych parametrów.
+- **`swap(i, j)`** – zamiana miejscami elementów stojących na pozycjach
+  $i$ oraz $j$. W ogólnym przypadku ruch ten zastępuje 4 krawędzie cyklu
+  4 nowymi krawędziami.
+- **`insert(i → j)`** – usunięcie elementu z pozycji $i$ i wstawienie
+  go na pozycję $j$ (z przesunięciem elementów pośrednich). Modyfikuje
+  3 krawędzie cyklu.
+- **`invert(i..j)` (2-opt)** – odwrócenie kolejności elementów na
+  podciągu od pozycji $i$ do $j$ włącznie. Dla symetrycznego TSP ruch
+  ten usuwa dokładnie 2 krawędzie i wprowadza 2 nowe, przy zachowaniu
+  długości pozostałych krawędzi odwróconego segmentu.
+
+## Zakres badanych parametrów
+
+W @tbl-parametry zestawiliśmy wszystkie wartości parametrów uwzględnione
+w podstawowej analizie. **Pogrubieniem** oznaczono wartości bazowe,
+które pozostawały stałe podczas badania wpływu pozostałych parametrów.
 
 | Algorytm | Badany parametr | Analizowane wartości |
 |:---------|:----------------|:---------------------|
@@ -221,9 +488,9 @@ wpływu pozostałych parametrów.
 | | Maksymalna liczba kroków wspinaczki | 10, 30, 60, **100** |
 | | Liczba sprawdzanych sąsiadów | 100, 300, 1000, **pełne sąsiedztwo** |
 | **SA** | Rodzaj sąsiedztwa | Swap, Insert, **Invert** |
-| | Mnożnik temperatury początkowej | 0,05 · 0,10 · **0,25** · 0,50 |
+| | Mnożnik temperatury początkowej $T_0$ | 0,05 · 0,10 · **0,25** · 0,50 |
 | | Współczynnik chłodzenia $\alpha$ | 0,90 · 0,95 · **0,97** · 0,99 |
-| | Liczba prób dla jednej temperatury | 50, **100**, 200, 400 |
+| | Liczba prób dla jednej temperatury $L$ | 50, **100**, 200, 400 |
 | | Liczba epok | 50, 100, **150**, 300 |
 | **TS** | Rodzaj sąsiedztwa | Swap, Insert, **Invert** |
 | | Liczba iteracji | 50, 100, **200**, 400 |
@@ -232,25 +499,934 @@ wpływu pozostałych parametrów.
 | **GA** | Rodzaj mutacji | Swap, Insert, **Invert** |
 | | Metoda selekcji | **Turniejowa**, ruletkowa I, ruletkowa II, rankingowa |
 | | Metoda krzyżowania | **OX**, PMX, CX, brak krzyżowania |
-| | Prawdopodobieństwo mutacji | 0,05 · **0,20** · 0,50 · 0,90 |
-| | Prawdopodobieństwo krzyżowania | 0,40 · 0,70 · **0,90** · 1,00 |
+| | Prawdopodobieństwo mutacji $p_m$ | 0,05 · **0,20** · 0,50 · 0,90 |
+| | Prawdopodobieństwo krzyżowania $p_c$ | 0,40 · 0,70 · **0,90** · 1,00 |
 | | Wielkość populacji | 30, **60**, 90, 120 |
 | | Liczebność elity | 0, 1, **2**, 5 |
 | | Liczba pokoleń | 60, **120**, 180, 240 |
 | **ILS** | Rodzaj sąsiedztwa | Swap, Insert, **Invert** |
 | | Liczba cykli | 5, 10, **20**, 50 |
-| | Liczba zamian podczas zaburzenia | 1, 2, **3**, 5 |
+| | Liczba zamian podczas zaburzenia (`kick`) | 1, 2, **3**, 5 |
 | | Maksymalna liczba kroków wspinaczki | 10, 30, 60, **100** |
 
 : Zestawienie parametrów badanych algorytmów oraz ich wartości. {#tbl-parametry}
 
-Dla każdej analizowanej konfiguracji algorytmów zawierających
-elementy losowości wykonaliśmy 20 powtórzeń. Na podstawie
-uzyskanych średnich długości tras wybraliśmy wartości
-poszczególnych parametrów do dalszych eksperymentów.
+## Uwagi metodyczne i szczegóły implementacji
 
-W końcowym etapie zwiększyliśmy liczbę powtórzeń do 50
-oraz rozszerzyliśmy zakres obliczeń dla poszczególnych
-algorytmów. Pozwoliło nam to ocenić powtarzalność uzyskiwanych
-wyników i poszukać krótszych tras przy większym nakładzie
-obliczeniowym.
+Dla każdej konfiguracji losowej wykonaliśmy **20 powtórzeń** w etapie
+strojenia parametrów oraz **50 powtórzeń** na nowym zestawie ziaren
+(`301–350`) w etapie **`Finał`**. Najważniejsze założenia implementacji:
+
+- **Tryb wspinaczki (`IHC`, `ILS`, `NN+HC`):** wariant *best improvement*
+  (w każdej iteracji wybierany jest sąsiad o najbardziej ujemnej wartości
+  $\Delta = f(s') - f(s)$, aż do osiągnięcia optimum lokalnego lub
+  przekroczenia `limit_krokow`). W symetrycznym TSP pomijamy ruchy
+  trywialne dające ten sam cykl ($\Delta = 0$): dla `invert` pary
+  $j - i \ge n - 2$, a dla `insert` pary $|i - j| = n - 1$.
+- **Próbkowanie sąsiedztwa (`IHC`, `TS`):** wartość `0` oznacza przegląd
+  pełnego sąsiedztwa bez losowania podzbioru.
+- **Temperatura w `SA`:** parametr `T0` skaluje średnią odległość między
+  różnymi miastami ($T_{\text{start}} = T_0 \cdot \bar{d}$). Zamiast progu
+  $T_{\min}$ używamy stałej liczby epok, więc temperatura końcowa wynosi
+  $T_{\text{kon}} = T_{\text{start}} \cdot \alpha^{\text{epoki}}$.
+- **Lista tabu w `TS`:** zakaz dotyczy pary indeksów pozycji `(a, b)`
+  (dla `insert` w obu kierunkach) i trwa dokładnie `tabu` pełnych iteracji.
+  Zastosowano kryterium aspiracji (ruch zakazany jest dopuszczony, jeśli
+  prowadzi do rozwiązania krótszego od najlepszego dotychczasowego).
+  Ponieważ zakaz dotyczy indeksów pozycji, a nie miast ani krawędzi,
+  teoretycznie możliwy jest powrót do wcześniejszego cyklu inną sekwencją
+  ruchów.
+- **Selekcja i rodzice w `GA`:** turniej ma rozmiar $k=3$; `ruletka2`
+  stosuje wagi $f_{\max} - f_i + \varepsilon$ ($\varepsilon = 10^{-8}$);
+  `ranking` liniowy stosuje wagi $n, n-1, \ldots, 1$ (wysoka presja
+  selekcyjna, $s \approx 2$). Drugi rodzic musi mieć inną listę niż
+  pierwszy (zabezpieczenie przed krzyżowaniem identycznych permutacji,
+  o ile populacja nie zbiegła się do jednego osobnika).
+- **Ustawienia etapu `Finał`:** `IHC` (`restarty = 15`, `limit_krokow = 200`),
+  `SA` (`epoki = 350`, `L = 400`), `TS` (`iteracje = 500`), `GA`
+  (`pokolenia = 400`), `ILS` (wspólne ustawienia do równego porównania:
+  `invert`, `cykle = 1000`, `kick = 5`, `limit_krokow = 200`).
+- **Rekordy vs porównanie uczciwe:** szablon `Najlepsze wyniki.xlsx`
+  zawiera absolutnie najkrótsze trasy z całego przebiegu obliczeń,
+  natomiast **porównanie algorytmów** w sekcji końcowej opieramy na
+  etapie `Finał` (te same 50 ziaren `301–350`).
+
+
+# Wyniki punktu odniesienia – Solver Excela
+
+Aby rzetelnie ocenić skuteczność Solvera ewolucyjnego, rozdzieliliśmy
+**uruchomienia ze startu bazowego** (kolejność `1..n`, po 5 prób) od
+**uruchomienia ze startem od najlepszej trasy NN** (po 1 próbie na
+instancję).
+
+```{python}
+#| output: asis
+
+wiersze_s = []
+for n in INSTANCJE:
+    s = solver_raw[n]
+    uwaga = "poprawił NN" if s["nn_len"] < s["nn_base"] else "utknął w NN"
+    wiersze_s.append([
+        f"**TSP {n}**",
+        "5",
+        fmt_pl(min(s["len"]), 2),
+        fmt_pl(np.mean(s["len"]), 2),
+        fmt_pl(max(s["len"]), 2),
+        fmt_pl(np.std(s["len"], ddof=1), 2),
+        fmt_pl(np.mean(s["time"]), 2),
+        f"{fmt_pl(s['nn_len'], 2)} ({uwaga})",
+        fmt_pl(s["nn_time"], 2),
+    ])
+
+print(tabela_md(
+    ["Instancja", "Próby baz.", "Min", "Średnia", "Max", "Odch. std.", "Śr. czas [s]", "Start z NN", "Czas NN [s]"],
+    wiersze_s,
+    [":---", "---:", "---:", "---:", "---:", "---:", "---:", "---:", "---:"]
+))
+```
+
+1. **Czas obliczeń Solvera jest bardzo długi** – od ok. `77 s` (TSP 48) do
+   `227 s` (TSP 127) na pojedynczą próbę.
+2. **Start z trasy NN nie pobił rekordu Solvera na żadnej instancji** –
+   na TSP 48 Solver zszedł z `12 012` do `11 147` (gorzej niż bazowe
+   `11 019`), a na TSP 76 i TSP 127 zatrzymał się w punkcie startowym NN
+   i zakończył pracę po ok. `47–49 s` bez żadnej poprawy.
+
+
+# Analiza algorytmów i wpływu parametrów
+
+Przed analizą wyników każdego algorytmu krótko przedstawiamy jego zasadę
+działania oraz teoretyczne podstawy, a następnie omawiamy wpływ
+**wszystkich** badanych parametrów (`20` powtórzeń na konfigurację,
+zmiana jednego parametru naraz względem bazy).
+
+## Algorytm najbliższego sąsiada (NN)
+
+Algorytm najbliższego sąsiada (*Nearest Neighbor*, NN) należy do
+deterministycznych heurystyk konstrukcyjnych typu zachłannego
+(*greedy*). Rozpoczyna od zadanego wierzchołka startowego $v_0$, a
+następnie w każdym kroku dołącza do budowanej ścieżki nieodwiedzone
+miasto $v_k$ minimalizujące odległość $d(v_{k-1}, v_k)$ od ostatnio
+odwiedzonego wierzchołka. Po odwiedzeniu wszystkich $n$ miast cykl
+zamykany jest krawędzią powrotną $(v_{n-1}, v_0)$. Ze względu na
+podejmowanie wyłącznie lokalnie optymalnych decyzji (złożoność czasowa
+$O(n^2)$), w końcowej fazie konstrukcji trasy często pojawiają się
+bardzo długie krawędzie wymuszone przez pozostałe odizolowane miasta.
+
+```{python}
+#| output: asis
+
+wiersze_nn = []
+for n in INSTANCJE:
+    r = konf_p[(konf_p["Miasta"] == n) & (konf_p["Algorytm"] == "NN")].iloc[0]
+    gap = (r["Minimum"] / solver_min[n] - 1) * 100
+    wiersze_nn.append([
+        f"**TSP {n}**",
+        int(r["Liczba prób"]),
+        int(r["Najlepsze ziarno / start / raport"]),
+        fmt_pl(r["Minimum"], 2),
+        fmt_pl(r["Średnia"], 2),
+        fmt_pl(r["Maksimum"], 2),
+        fmt_pl(r["Odch. std."], 2),
+        fmt_pl(r["Czas śr. [s]"], 6),
+        f"{gap:+.2f}%".replace(".", ","),
+    ])
+
+print(tabela_md(
+    ["Instancja", "Starty", "Najl. start", "Min", "Średnia", "Max", "Odch. std.", "Czas śr. [s]", "Luka vs Solver"],
+    wiersze_nn,
+    [":---", "---:", "---:", "---:", "---:", "---:", "---:", "---:", "---:"]
+))
+```
+
+Przetestowanie wszystkich miast startowych zajęło poniżej `2 ms` na
+instancję, a różnica między najgorszym i najlepszym startem wynosiła
+aż **`15,6%–20,0%`**. Mimo to sam NN wyraźnie przegrywa z Solverem
+(o `+4,3%` do `+16,0%`), stanowiąc jednak bardzo dobry punkt startowy
+dla metod poprawy lokalnej.
+
+
+## Porównanie rodzajów sąsiedztwa w algorytmach lokalnych
+
+Wspólny test `invert`, `insert` oraz `swap` dla czterech metaheurystyk
+opartych na sąsiedztwie (`IHC`, `SA`, `TS`, `ILS`) dał całkowicie
+jednoznaczny wynik:
+
+```{python}
+#| label: fig-sasiedztwa
+#| fig-cap: "Średnia długość trasy dla trzech rodzajów sąsiedztwa (niższe wartości oznaczają lepszy wynik)."
+
+fig, axes = plt.subplots(1, 3, figsize=(8.8, 3.15))
+algi_ruch = ["IHC", "SA", "TS", "ILS"]
+ruchy = ["invert", "insert", "swap"]
+kolory_r = [KOLOR_DOBRY, "#F4A261", KOLOR_SLABY]
+szer = 0.25
+
+for ax, n in zip(axes, INSTANCJE):
+    sub = param_p[(param_p["Miasta"] == n) & (param_p["Parametr"] == "rodzaj") & (param_p["Algorytm"].isin(algi_ruch))]
+    x = np.arange(len(algi_ruch))
+    for k, ruch in enumerate(ruchy):
+        vals = [sub[(sub["Algorytm"] == a) & (sub["Poziom"] == ruch)]["Średnia"].values[0] for a in algi_ruch]
+        ax.bar(x + (k - 1) * szer, vals, width=szer, color=kolory_r[k], label=ruch, alpha=0.92)
+    ax.set_xticks(x)
+    ax.set_xticklabels(algi_ruch, fontsize=8.8)
+    ax.set_title(f"TSP {n}", pad=8)
+    ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda val, pos: fmt_krotko(val)))
+    ax.grid(axis="x", visible=False)
+    if n == 48:
+        ax.set_ylabel("Średnia długość trasy")
+
+handles, labels = axes[0].get_legend_handles_labels()
+fig.legend(handles, labels, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 0.99), fontsize=9)
+fig.suptitle("Porównanie rodzajów sąsiedztwa: invert vs insert vs swap", y=1.07, fontsize=11.5, fontweight="bold", color="#16323F")
+fig.tight_layout(rect=[0, 0, 1, 0.92])
+plt.show()
+```
+
+Ruch **`invert` (2-opt)** wygrał we wszystkich czterech algorytmach i na
+każdej instancji. **`swap`** był zdecydowanie najsłabszy (nawet o 40–50%
+gorszy na TSP 76 i 127), ponieważ jednocześnie niszczy aż 4 krawędzie
+istniejącej trasy.
+
+
+## Iteracyjna wspinaczka z multistartem (IHC)
+
+Wspinaczka lokalna (*Hill Climbing*, HC) jest deterministyczną metodą
+poprawy iteracyjnej. Startując z rozwiązania $s$, przegląda jego
+sąsiedztwo $N(s)$ i w wariancie *best improvement* (największego spadku)
+przechodzi do sąsiada $s^* = \arg\min_{s' \in N(s)} L(s')$, o ile
+$L(s^*) < L(s)$. Procedura kończy się w **optimum lokalnym**, w którym
+żaden sąsiad nie poprawia funkcji celu (lub po osiągnięciu limitu
+kroków). Ponieważ pojedynczy przebieg silnie zależy od rozwiązania
+początkowego, wspinaczka z multistartem (*Iterated Hill Climbing*, IHC)
+uruchamia HC niezależnie z $k$ losowych permutacji startowych i zwraca
+najlepsze znalezione optimum lokalne. Zaletą metody jest prostota i
+brak parametrów sterujących akceptacją pogorszeń, natomiast wadą – brak
+mechanizmu ucieczki z optimów lokalnych w ramach pojedynczego przebiegu.
+
+```{python}
+#| label: fig-ihc-restarty
+#| fig-cap: "Wpływ liczby restartów na średnią i minimalną długość trasy w IHC."
+rysuj_linie_param("IHC", "restarty", "IHC – wpływ liczby restartów", kolejnosc=[1, 3, 5, 10])
+```
+
+```{python}
+#| label: fig-ihc-kroki
+#| fig-cap: "Wpływ maksymalnej liczby kroków wspinaczki w IHC – na TSP 76 i 127 niski limit brutalnie ucina poprawę."
+rysuj_linie_param("IHC", "limit_krokow", "IHC – wpływ limitu kroków wspinaczki", kolejnosc=[10, 30, 60, 100])
+```
+
+```{python}
+#| label: fig-ihc-probka
+#| fig-cap: "Wpływ wielkości próbki sąsiedztwa w IHC – pełny przegląd sąsiedztwa daje najlepszą jakość na każdej instancji."
+rysuj_linie_param("IHC", "probka", "IHC – wpływ wielkości próbki sąsiedztwa", kolejnosc=[100, 300, 1000, "pełna"])
+```
+
+- Zwiększenie liczby restartów z `1` do `10` stale poprawiało średnią i
+  stabilność (na TSP 127 średnia spadła z `134 588` do `130 195`, a odch.
+  std. zmniejszyło się o ponad połowę).
+- Na TSP 48 pełną zbieżność osiągano już przy `60` krokach, ale na TSP 76
+  i TSP 127 dopiero `100` kroków pozwalało dojść do głębokich optimów.
+- Przegląd **pełnego sąsiedztwa** dawał najlepsze wyniki na wszystkich
+  instancjach i był szybszy niż losowanie `1000` sąsiadów na każdej z
+  nich (`0,015 vs 0,116 s` na TSP 48; `0,127 vs 0,362 s` na TSP 76;
+  `0,169 vs 0,226 s` na TSP 127) dzięki uniknięciu narzutu losowania
+  i kopiowania podzbioru w każdej iteracji.
+
+
+## Symulowane wyżarzanie (SA)
+
+Symulowane wyżarzanie (*Simulated Annealing*, SA) jest metaheurystyką
+probabilistyczną inspirowaną fizycznym procesem wyżarzania metali.
+W przeciwieństwie do wspinaczki nie przeszukuje całego sąsiedztwa,
+lecz w każdej iteracji losuje pojedynczego sąsiada $s' \in N(s)$ i
+wyznacza zmianę funkcji celu $\Delta = L(s') - L(s)$. Ruchy poprawiające
+($\Delta \le 0$) są akceptowane bezwarunkowo, natomiast ruchy pogarszające
+($\Delta > 0$) mogą zostać przyjęte zgodnie z **kryterium Metropolisa**
+z prawdopodobieństwem:
+
+$$
+P(\Delta, T) = \exp\!\left(-\frac{\Delta}{T}\right)
+$$
+
+gdzie parametr $T$ (*temperatura*) jest stopniowo obniżany w kolejnych
+epokach według schematu geometrycznego $T \leftarrow \alpha \cdot T$
+($0 < \alpha < 1$). Pozwala to na szeroką eksplorację przestrzeni
+rozwiązań i opuszczanie optimów lokalnych na początku działania algorytmu
+oraz stopniowe przejście do lokalnego dostrajania (*eksploatacji*) wraz
+ze spadkiem temperatury. Niezależnie od aktualnego stanu przechowywane
+jest najlepsze rozwiązanie odwiedzone w całym przebiegu.
+
+```{python}
+#| label: fig-sa-alpha
+#| fig-cap: "Wpływ współczynnika chłodzenia α w SA (przy stałych 150 epokach). Dla α = 0,99 algorytm nie zdążył się schłodzić."
+rysuj_linie_param("SA", "alpha", "SA – wpływ współczynnika chłodzenia α (epoki = 150)", kolejnosc=[0.9, 0.95, 0.97, 0.99])
+```
+
+```{python}
+#| label: fig-sa-L
+#| fig-cap: "Wpływ liczby prób na temperaturę L w SA – wyraźna poprawa na wszystkich instancjach."
+rysuj_linie_param("SA", "L", "SA – wpływ liczby prób na temperaturę L", kolejnosc=[50, 100, 200, 400])
+```
+
+```{python}
+#| label: fig-sa-epoki
+#| fig-cap: "Wpływ liczby epok w SA – silna poprawa na TSP 76 i 127 oraz wypłaszczenie po 150 epokach na TSP 48."
+rysuj_linie_param("SA", "epoki", "SA – wpływ liczby epok", kolejnosc=[50, 100, 150, 300])
+```
+
+```{python}
+#| label: fig-sa-t0
+#| fig-cap: "Wpływ mnożnika temperatury początkowej T0 w SA – brak jednej uniwersalnej wartości dla wszystkich instancji."
+rysuj_linie_param("SA", "T0", "SA – wpływ mnożnika temperatury początkowej T0", kolejnosc=[0.05, 0.1, 0.25, 0.5])
+```
+
+- Najciekawszym wynikiem jest załamanie jakości dla **`alpha = 0,99`**
+  (`epoki = 150`) na każdej instancji: temperatura końcowa wynosiła aż
+  $0{,}99^{150} \approx 22\%$ wartości początkowej, więc SA kończył pracę
+  jeszcze w fazie eksploracji.
+- Zwiększanie `L` i `epoki` wyraźnie poprawiało średnią i rozrzut
+  (kosztem liniowego wzrostu czasu): na TSP 76 i 127 poprawa była
+  bardzo silna aż do `300` epok, natomiast na mniejszej instancji
+  TSP 48 po `150` epokach następowało już wypłaszczenie (`11 047` vs
+  `11 044`).
+- Optymalny mnożnik `T0` zależał od rozmiaru instancji (`0,50` dla
+  TSP 48, `0,25` dla TSP 76, `0,10` dla TSP 127), ponieważ silnie
+  oddziałuje on ze współczynnikiem chłodzenia `alpha` i liczbą epok.
+
+
+## Przeszukiwanie tabu (TS)
+
+Przeszukiwanie tabu (*Tabu Search*, TS) jest metaheurystyką opartą na
+wykorzystaniu pamięci krótkookresowej do sterowania trajektorią
+przeszukiwania lokalnego. W każdej iteracji przeglądane jest sąsiedztwo
+$N(s)$ (lub jego losowa próbka) i wybierany jest najlepszy dopuszczalny
+sąsiad – **również wtedy, gdy prowadzi do pogorszenia bieżącej wartości
+funkcji celu**. Aby zapobiec bezpośredniemu cofaniu się do niedawno
+odwiedzonych rozwiązań i tworzeniu krótkich cykli, atrybuty wykonanych
+ruchów umieszczane są na liście tabu o stałej długości (*kadencji*) i
+pozostają zakazane przez zadaną liczbę iteracji. Mechanizm ten jest
+uzupełniany przez **kryterium aspiracji**, które znosi zakaz tabu, jeśli
+dany ruch prowadzi do nowego globalnie najlepszego rozwiązania.
+
+```{python}
+#| label: fig-ts-tabu
+#| fig-cap: "Wpływ długości listy tabu – dłuższy zakaz (tabu = 50) konsekwentnie poprawiał średnią długość trasy."
+rysuj_linie_param("TS", "tabu", "TS – wpływ długości zakazu tabu", kolejnosc=[5, 10, 20, 50])
+```
+
+```{python}
+#| label: fig-ts-iter
+#| fig-cap: "Wpływ liczby iteracji w TS (przy krótkim tabu = 10) – widoczne wypłaszczenie po 100–200 iteracjach."
+rysuj_linie_param("TS", "iteracje", "TS – wpływ liczby iteracji (tabu = 10)", kolejnosc=[50, 100, 200, 400])
+```
+
+```{python}
+#| label: fig-ts-probka
+#| fig-cap: "Wpływ wielkości próbki sąsiedztwa w TS – dla TSP 76 i 127 najlepsze wyniki daje pełne sąsiedztwo lub duża próbka."
+rysuj_linie_param("TS", "probka", "TS – wpływ wielkości próbki sąsiedztwa", kolejnosc=[100, 300, 1000, "pełna"])
+```
+
+- Na wszystkich trzech instancjach najlepiej wypadało **`tabu = 50`**.
+- Przy krótkim `tabu = 10` widoczne było **cyklowanie**: na TSP 48 wyniki
+  dla `iteracje = 100, 200, 400` były dokładnie identyczne (`10 871,50`),
+  a na TSP 76 identyczne dla `200` i `400` (`111 388,06`). Dopiero
+  połączenie `iteracje = 500` i `tabu = 50` w etapie `Finał` pozwoliło
+  uzyskać świetne wyniki (`108 159,44` na 76 oraz `120 023,41` na 127).
+- Dla TSP 76 i 127 pełne sąsiedztwo wyraźnie przewyższało małe próbki
+  (`100–300`); na TSP 48 próbka `1000` dała minimalnie niższą średnią
+  (`10 845` vs `10 872`), ale była **4× wolniejsza** (`0,110 s` vs
+  `0,026 s`) przez narzut losowania indeksów w każdej iteracji.
+
+
+## Algorytm genetyczny (GA)
+
+Algorytm genetyczny (*Genetic Algorithm*, GA) jest metodą populacyjną
+wzorowaną na mechanizmach ewolucji biologicznej. Zamiast modyfikować
+pojedyncze rozwiązanie, przetwarza zbiór $N$ permutacji (*populację*),
+ocenianych za pomocą funkcji przystosowania (im krótsza trasa, tym
+wyższe przystosowanie). Każde pokolenie powstaje w wyniku czterech
+etapów: (1) **elitaryzmu**, czyli bezwarunkowego przeniesienia $e$
+najlepszych osobników do nowej populacji; (2) **selekcji** rodziców
+(turniej, ruletka $1/f$, ruletka przeskalowana $f_{\max} - f + \varepsilon$
+lub ranking liniowy), wprowadzającej odpowiednią presję selekcyjną;
+(3) **krzyżowania permutacyjnego** z prawdopodobieństwem $p_c$ –
+ponieważ klasyczne krzyżowanie jednopunktowe nie zachowuje poprawności
+permutacji, stosuje się specjalne operatory `OX` (*Order Crossover*),
+`PMX` (*Partially Mapped Crossover*) oraz `CX` (*Cycle Crossover*);
+(4) **mutacji** z prawdopodobieństwem $p_m$, wprowadzającej losowe
+zmiany (`swap`, `insert`, `invert`) w celu przeciwdziałania przedwczesnej
+utracie różnorodności populacji.
+
+::: {.panel-tabset}
+
+### Selekcja i krzyżowanie
+
+```{python}
+#| label: fig-ga-selekcja
+#| fig-cap: "Porównanie metod selekcji w GA – zdecydowana przewaga turnieju (k = 3) nad rankingiem i obiema ruletkami."
+rysuj_poziome_kategorie(
+    "GA", "selekcja", "GA – porównanie metod selekcji",
+    etykiety={"turniej": "turniej (k=3)", "ranking": "ranking", "ruletka2": "ruletka II", "ruletka": "ruletka (1/f)"}
+)
+```
+
+```{python}
+#| label: fig-ga-krzyz
+#| fig-cap: "Porównanie metod krzyżowania w GA – OX i PMX wyraźnie lepsze od CX i braku krzyżowania."
+rysuj_poziome_kategorie(
+    "GA", "krzyzowanie", "GA – porównanie metod krzyżowania",
+    etykiety={"OX": "OX", "PMX": "PMX", "CX": "CX", "brak": "brak krzyżowania"}
+)
+```
+
+### Mutacja i elita
+
+```{python}
+#| label: fig-ga-pm
+#| fig-cap: "Wpływ prawdopodobieństwa mutacji – zbyt wysoka mutacja (0,5–0,9) niszczy dobre podtrasy."
+rysuj_linie_param("GA", "pm", "GA – wpływ prawdopodobieństwa mutacji pm", kolejnosc=[0.05, 0.2, 0.5, 0.9])
+```
+
+```{python}
+#| label: fig-ga-elita
+#| fig-cap: "Wpływ liczebności elity – brak elity (0) gwałtownie pogarsza wyniki."
+rysuj_linie_param("GA", "elita", "GA – wpływ liczebności elity", kolejnosc=[0, 1, 2, 5])
+```
+
+### Pokolenia i populacja
+
+```{python}
+#| label: fig-ga-gen
+#| fig-cap: "Wpływ liczby pokoleń – najsilniejszy czynnik poprawiający jakość GA z losowego startu."
+rysuj_linie_param("GA", "pokolenia", "GA – wpływ liczby pokoleń", kolejnosc=[60, 120, 180, 240])
+```
+
+```{python}
+#| label: fig-ga-pop
+#| fig-cap: "Wpływ wielkości populacji na średnią i minimalną długość trasy w GA."
+rysuj_linie_param("GA", "populacja", "GA – wpływ wielkości populacji", kolejnosc=[30, 60, 90, 120])
+```
+
+### Prawdopodobieństwo krzyżowania i typ mutacji
+
+```{python}
+#| label: fig-ga-pc
+#| fig-cap: "Wpływ prawdopodobieństwa krzyżowania pc w GA – najlepsze średnie uzyskano dla pc = 0,7."
+rysuj_linie_param("GA", "pc", "GA – wpływ prawdopodobieństwa krzyżowania pc",
+                  kolejnosc=[0.4, 0.7, 0.9, 1.0],
+                  etykiety={"0.4": "0,4", "0.7": "0,7", "0.9": "0,9", "1.0": "1,0"})
+```
+
+```{python}
+#| label: fig-ga-ruch
+#| fig-cap: "Porównanie trzech rodzajów mutacji w GA (budżet bazowy 60 × 120) – różnice między operatorami są niewielkie."
+rysuj_poziome_kategorie("GA", "rodzaj", "GA – porównanie rodzajów mutacji")
+```
+
+:::
+
+- **Selekcja turniejowa** ($k=3$) zdeklasowała ranking oraz obie ruletki
+  (zbyt niska presja selekcyjna w `ruletka 1/f` powodowała brak zbieżności
+  – na TSP 127 średnia sięgała niemal `489 tys.`).
+- Najlepsze krzyżowania to **`OX`** i **`PMX`**, które dobrze zachowują
+  względną kolejność i sąsiedztwa miast; **`CX`** zachowuje bezwzględne
+  indeksy pozycji, przez co dawał wyniki bliskie wariantowi bez
+  krzyżowania.
+- **Elita = 5**, **niska mutacja (`0,05–0,20`)**, umiarkowane krzyżowanie
+  (`pc = 0,70`) oraz większa liczba pokoleń przynosiły największą poprawę.
+
+
+
+## Iteracyjne przeszukiwanie lokalne (ILS)
+
+Iteracyjne przeszukiwanie lokalne (*Iterated Local Search*, ILS) jest
+metaheurystyką łączącą efektywność klasycznej wspinaczki lokalnej z
+mechanizmem sterowanego opuszczania optimów lokalnych. W odróżnieniu od
+`IHC`, który w każdym restarcie losuje zupełnie nową permutację i traci
+dotychczas wypracowaną strukturę trasy, ILS działa w pętli wokół
+najlepszego znanego optimum lokalnego $s^*$: (1) wykonuje **perturbację
+(`kick`)**, czyli kontrolowane zaburzenie trasy (w wersji bazowej serię
+losowych ruchów `swap`), przenoszące rozwiązanie poza bieżący obszar
+przyciągania optimum lokalnego; (2) ponownie uruchamia przeszukiwanie
+lokalne (`HC`) z zaburzonego rozwiązania; (3) stosuje kryterium akceptacji,
+zachowując nowe optimum, jeśli jest lepsze od $s^*$. Dzięki temu metoda
+koncentruje wysiłek obliczeniowy w najbardziej obiecujących obszarach
+przestrzeni rozwiązań.
+
+```{python}
+#| label: fig-ils-cykle
+#| fig-cap: "Wpływ liczby cykli w ILS – stopniowy spadek średniej oraz zawężenie rozrzutu."
+rysuj_linie_param("ILS", "cykle", "ILS – wpływ liczby cykli", kolejnosc=[5, 10, 20, 50])
+```
+
+```{python}
+#| label: fig-ils-kick
+#| fig-cap: "Wpływ siły zaburzenia (kick) – 5 zamian swap było najlepsze na wszystkich instancjach."
+rysuj_linie_param("ILS", "kick", "ILS – wpływ siły zaburzenia (kick)", kolejnosc=[1, 2, 3, 5])
+```
+
+```{python}
+#| label: fig-ils-kroki
+#| fig-cap: "Wpływ limitu kroków wspinaczki w ILS – dzięki startowi z zaburzonej dobrej trasy wystarcza już 30–60 kroków."
+rysuj_linie_param("ILS", "limit_krokow", "ILS – wpływ limitu kroków wspinaczki", kolejnosc=[10, 30, 60, 100])
+```
+
+- Więcej cykli oraz silniejsze zaburzenie **`kick = 5`** konsekwentnie
+  poprawiały jakość na wszystkich trzech instancjach (`kick = 1` zbyt
+  często pozwalał wspinaczce wrócić do tego samego optimum lokalnego).
+- Ponieważ po zaburzeniu algorytm startuje z już częściowo uporządkowanej
+  trasy, nawet umiarkowany limit kroków (`30–60`) wystarczał do uzyskania
+  bardzo dobrych wyników (w przeciwieństwie do `IHC`, który startuje z
+  całkowicie losowej permutacji).
+
+
+# Zastosowane usprawnienia
+
+W ramach projektu wdrożyliśmy i przebadaliśmy **dwa usprawnienia**,
+porównując je z wersjami bazowymi na **identycznych miastach startowych
+lub ziarnach generatora**:
+
+1. **`NN+HC` (usprawnienie autorskie grupy):** proste podejście hybrydowe
+   łączące heurystykę konstrukcyjną z metodą poprawy lokalnej. Zamiast
+   inicjalizować wspinaczkę lokalną (`HC`) losową permutacją lub
+   zatrzymywać się na rozwiązaniu zachłannym z algorytmu najbliższego
+   sąsiada (`NN`), każda trasa wygenerowana przez `NN` (dla wszystkich
+   miast startowych `1..n`) poddawana jest jednokrotnej optymalizacji
+   lokalnej metodą *best improvement* z ruchem `invert` (2-opt). Taki
+   dobór rozwiązania początkowego eliminuje najbardziej oczywiste
+   przecięcia krawędzi oraz redukuje liczbę kroków potrzebnych do
+   osiągnięcia wysokiej jakości optimum lokalnego.
+2. **`ILS+zastój` (adaptacyjna zmiana perturbacji):** w podstawowej
+   wersji `ILS` kolejne perturbacje składają się wyłącznie z losowych
+   zamian `swap`, które w otoczeniu głębokiego optimum lokalnego bywają
+   zbyt słabe do przeniesienia poszukiwań w inny obszar przestrzeni.
+   Wprowadziliśmy mechanizm wykrywania stagnacji: po **`5` kolejnych
+   cyklach bez poprawy** najlepszego wyniku algorytm przełącza operator
+   zaburzenia na ruch typu ***double-bridge* (4-opt)** – dzieli cykl na
+   cztery podciągi i zmienia ich kolejność w sposób niemożliwy do
+   odwrócenia pojedynczym ruchem 2-opt, zachowując przy tym znaczną
+   część istniejących dobrych podtras.
+
+```{python}
+#| output: asis
+
+wiersze_u = []
+wybrane = uspr_p[
+    (uspr_p["Wariant"] == "NN+HC invert")
+    | (uspr_p["Wariant"] == "ILS+zastój")
+].sort_values(["Miasta", "Baza"])
+
+for _, r in wybrane.iterrows():
+    wiersze_u.append([
+        f"**TSP {int(r['Miasta'])}**",
+        f"{r['Wariant']} vs {r['Baza']}",
+        f"{int(r['Wygrane wariantu'])}/{int(r['Liczba par'])}",
+        fmt_pl(r["Min. bazy"], 2),
+        fmt_pl(r["Min. wariantu"], 2),
+        fmt_pl(r["Średnia bazy"], 2),
+        fmt_pl(r["Średnia wariantu"], 2),
+        f"**{r['Poprawa [%]'] * 100:+.2f}%**".replace(".", ","),
+        fmt_pl(r["Czas bazy [s]"], 4),
+        fmt_pl(r["Czas wariantu [s]"], 4),
+    ])
+
+print(tabela_md(
+    ["Instancja", "Porównanie", "Wygrane", "Min bazy", "Min war.", "Śr. bazy", "Śr. war.", "Poprawa śr.", "Czas bazy [s]", "Czas war. [s]"],
+    wiersze_u,
+    [":---", ":---", "---:", "---:", "---:", "---:", "---:", "---:", "---:", "---:"]
+))
+```
+
+```{python}
+#| label: fig-usprawnienia
+#| fig-cap: "Zmiana procentowa średniej długości trasy dla obu usprawnień względem wersji bazowych (dodatnia poprawa = krótsza trasa)."
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.8, 3.0))
+
+etyk = [f"TSP {n}" for n in INSTANCJE]
+y = np.arange(len(INSTANCJE))
+
+imp_nnhc = [uspr_p[(uspr_p["Miasta"] == n) & (uspr_p["Wariant"] == "NN+HC invert")]["Poprawa [%]"].values[0] * 100 for n in INSTANCJE]
+imp_ils = [uspr_p[(uspr_p["Miasta"] == n) & (uspr_p["Wariant"] == "ILS+zastój")]["Poprawa [%]"].values[0] * 100 for n in INSTANCJE]
+
+ax1.barh(y, imp_nnhc, color=KOLOR_DOBRY, height=0.52)
+ax1.set_xlim(0, max(imp_nnhc) * 1.28)
+for yi, v in zip(y, imp_nnhc):
+    ax1.text(v + 0.6, yi, f"+{fmt_pl(v, 2)}%", va="center", fontsize=8.8, fontweight="bold", color="#16323F")
+ax1.set_yticks(y)
+ax1.set_yticklabels(etyk)
+ax1.set_title("NN+HC (invert) vs NN\n(poprawa średniej [%])")
+ax1.grid(axis="y", visible=False)
+
+kolory_ils = [KOLOR_DOBRY if v > 0 else "#E76F51" for v in imp_ils]
+ax2.barh(y, imp_ils, color=kolory_ils, height=0.52)
+ax2.axvline(0, color="#334E68", linewidth=1.0)
+ax2.set_xlim(-0.48, 0.48)
+for yi, v in zip(y, imp_ils):
+    dx = 0.02 if v >= 0 else -0.02
+    ha = "left" if v >= 0 else "right"
+    ax2.text(v + dx, yi, f"{v:+.2f}%".replace(".", ","), va="center", ha=ha, fontsize=8.8, fontweight="bold", color="#16323F")
+ax2.set_yticks(y)
+ax2.set_yticklabels(etyk)
+ax2.set_title("ILS+zastój vs ILS\n(poprawa średniej [%])")
+ax2.grid(axis="y", visible=False)
+
+fig.tight_layout()
+plt.show()
+```
+
+- **`NN+HC` (`invert`) poprawił trasę NN w 100% startów** (`48/48`,
+  `76/76`, `127/127`), skracając średnią długość trasy o `14,85%` do
+  `23,06%` przy czasie zaledwie `1–21 ms`. Na `TSP 127` pobił nawet
+  minima `IHC`, `SA`, `TS` oraz Solvera.
+- **`ILS+zastój`** był **ok. 2× szybszy** od bazowego `ILS` na każdej
+  instancji (`0,67 vs 1,08 s`; `0,79 vs 1,62 s`; `1,77 vs 3,60 s`). Na
+  TSP 48 i 76 osiągnął identyczne minimum przy nieznacznie gorszej
+  średniej (`-0,20%` i `-0,25%`), natomiast na **największej instancji
+  (`TSP 127`) wyraźnie wygrał**: `31/50` wygranych par, niższa średnia,
+  mniejsze odchylenie standardowe i **najkrótsza trasa całego projektu
+  (`118 293,52`)**.
+
+
+# Automatyczne strojenie parametrów SA (Optuna)
+
+W celu uwzględnienia wzajemnych zależności między hiperparametrami
+symulowanego wyżarzania zastosowaliśmy bibliotekę **Optuna** z estymatorem
+bayesowskim **TPE** (*Tree-structured Parzen Estimator*). W przeciwieństwie
+do strojenia jednoparametrowego (*one-factor-at-a-time*), TPE modeluje
+rozkład dobrych i słabych konfiguracji w całej wielowymiarowej przestrzeni
+jednocześnie: $T_0 \in [0{,}05;\ 0{,}5]$ (skala logarytmiczna),
+$\alpha \in [0{,}90;\ 0{,}995]$, $L \in \{50, 100, 200, 400\}$ oraz
+$\text{epoki} \in \{100, 150, 200, 300\}$ (dla ruchu `invert`).
+Przeprowadziliśmy `20` iteracji optymalizacji na ziarnach `1–20`,
+minimalizując średnią długość trasy, a następnie zwycięski zestaw
+zweryfikowaliśmy niezależnie na **`50` nowych ziarnach** (`301–350`),
+aby wyeliminować ryzyko przeuczenia.
+
+```{python}
+#| output: asis
+
+wiersze_opt = []
+for n in INSTANCJE:
+    sa_man = konf_p[(konf_p["Miasta"] == n) & (konf_p["Algorytm"] == "SA") & (konf_p["Etap"] == "Finał")].iloc[0]
+    sa_opt = konf_p[(konf_p["Miasta"] == n) & (konf_p["Algorytm"] == "SA") & (konf_p["Etap"] == "Optuna finał")].iloc[0]
+    zysk = (1 - sa_opt["Średnia"] / sa_man["Średnia"]) * 100
+
+    wiersze_opt.append([
+        f"**TSP {n}**", "Ręczny (`Finał`)",
+        fmt_pl(sa_man["Minimum"], 2), fmt_pl(sa_man["Średnia"], 2),
+        fmt_pl(sa_man["Odch. std."], 2), fmt_pl(sa_man["Czas śr. [s]"], 3), "—",
+    ])
+    wiersze_opt.append([
+        f"**TSP {n}**", "Optuna (`Optuna finał`)",
+        fmt_pl(sa_opt["Minimum"], 2), fmt_pl(sa_opt["Średnia"], 2),
+        fmt_pl(sa_opt["Odch. std."], 2), fmt_pl(sa_opt["Czas śr. [s]"], 3),
+        f"**{zysk:+.2f}%**".replace(".", ","),
+    ])
+
+print(tabela_md(
+    ["Instancja", "Wariant SA (50 prób)", "Min", "Średnia", "Odch. std.", "Czas śr. [s]", "Poprawa śr. vs ręczny"],
+    wiersze_opt,
+    [":---", ":---", "---:", "---:", "---:", "---:", "---:"]
+))
+```
+
+```{python}
+#| label: fig-optuna
+#| fig-cap: "Procentowa poprawa średniej długości trasy oraz czasu obliczeń uzyskana przez Optunę względem ręcznie strojonego SA (Finał)."
+
+fig, ax = plt.subplots(figsize=(7.8, 2.8))
+y = np.arange(len(INSTANCJE))
+zyski_len = []
+zyski_czas = []
+for n in INSTANCJE:
+    sa_man = konf_p[(konf_p["Miasta"] == n) & (konf_p["Algorytm"] == "SA") & (konf_p["Etap"] == "Finał")].iloc[0]
+    sa_opt = konf_p[(konf_p["Miasta"] == n) & (konf_p["Algorytm"] == "SA") & (konf_p["Etap"] == "Optuna finał")].iloc[0]
+    zyski_len.append((1 - sa_opt["Średnia"] / sa_man["Średnia"]) * 100)
+    zyski_czas.append((1 - sa_opt["Czas śr. [s]"] / sa_man["Czas śr. [s]"]) * 100)
+
+h = 0.34
+ax.barh(y + h/2, zyski_len, height=h, color=KOLOR_DOBRY, label="Skrócenie średniej trasy [%]")
+ax.barh(y - h/2, zyski_czas, height=h, color=KOLOR_SREDNIA, label="Skrócenie czasu obliczeń [%]")
+ax.axvline(0, color="#334E68", linewidth=1.0)
+ax.set_xlim(-22, 62)
+
+for yi, vl, vt in zip(y, zyski_len, zyski_czas):
+    ax.text(vl + 1.0, yi + h/2, f"{vl:+.2f}%".replace(".", ","), va="center", fontsize=8.3, fontweight="bold", color="#16323F")
+    dx = 1.0 if vt >= 0 else -1.0
+    ha = "left" if vt >= 0 else "right"
+    ax.text(vt + dx, yi - h/2, f"{vt:+.1f}%".replace(".", ","), va="center", ha=ha, fontsize=8.3, color="#16323F")
+
+ax.set_yticks(y)
+ax.set_yticklabels([f"TSP {n}" for n in INSTANCJE])
+ax.set_xlabel("Poprawa względem ręcznego SA (wartość dodatnia = lepiej / szybciej)")
+ax.set_title("Optuna vs ręczny dobór parametrów SA (50 nowych ziaren)", pad=10)
+ax.legend(loc="upper center", ncol=2, bbox_to_anchor=(0.5, -0.26), fontsize=8.8)
+ax.grid(axis="y", visible=False)
+fig.tight_layout()
+plt.show()
+```
+
+Optuna wygrała na **każdej instancji** mimo mniejszej maksymalnej liczby
+epok (`≤ 300` vs `350`). Na `TSP 127` średnia spadła o **`4 016`
+(`+3,10%`)**, minimum o **`2 724`**, a czas obliczeń skrócił się o ok.
+**`30%`**. Dobrze ilustruje to wagę interakcji parametrów
+(`T0 = 0,4287` i `alpha = 0,9724` z Optuny zamiast zbyt niskiego
+`T0 = 0,10` i szybkiego `alpha = 0,95` z doboru ręcznego).
+
+
+# Zbiorcze porównanie wszystkich algorytmów
+
+Poniżej w zakładkach przedstawiono **uczciwe zestawienie na etapie
+`Finał`** (te same 50 ziaren dla algorytmów losowych oraz pełny przegląd
+startów dla `NN` i `NN+HC`; **pogrubieniem** oznaczono najlepsze —
+najmniejsze — wartości w każdej kolumnie) wraz z rozkładem wszystkich
+50 pojedynczych prób (*boxplot*).
+
+```{python}
+#| include: false
+
+porzadek = [
+    ("NN", "Wszystkie starty"),
+    ("NN+HC", "Wszystkie starty"),
+    ("IHC", "Finał"),
+    ("SA", "Finał"),
+    ("SA", "Optuna finał"),
+    ("TS", "Finał"),
+    ("GA", "Finał"),
+    ("ILS", "Finał"),
+    ("ILS+zastój", "Finał"),
+]
+
+def pokaz_tabele_final(n):
+    rek = [{
+        "nazwa": "Solver (bazowy)",
+        "proby": 5,
+        "min": solver_min[n],
+        "avg": solver_avg[n],
+        "std": solver_std[n],
+        "time": solver_time[n],
+        "luka": 0.0,
+    }]
+    for alg, etap in porzadek:
+        sub = konf_p[(konf_p["Miasta"] == n) & (konf_p["Algorytm"] == alg) & (konf_p["Etap"] == etap)]
+        if alg == "NN+HC":
+            sub = sub[sub["Ustawienia"].str.contains("invert")]
+        if sub.empty:
+            continue
+        r = sub.iloc[0]
+        nazwa = "SA (Optuna)" if etap == "Optuna finał" else ("NN+HC (invert)" if alg == "NN+HC" else alg)
+        rek.append({
+            "nazwa": nazwa,
+            "proby": int(r["Liczba prób"]),
+            "min": float(r["Minimum"]),
+            "avg": float(r["Średnia"]),
+            "std": float(r["Odch. std."]),
+            "time": float(r["Czas śr. [s]"]),
+            "luka": (float(r["Minimum"]) / solver_min[n] - 1) * 100,
+        })
+
+    def _b(val, min_val, txt):
+        return f"**{txt}**" if abs(val - min_val) < 1e-6 else txt
+
+    min_m = min(x["min"] for x in rek)
+    min_a = min(x["avg"] for x in rek)
+    min_s = min(x["std"] for x in rek)
+    min_t = min(x["time"] for x in rek)
+    min_l = min(x["luka"] for x in rek)
+
+    wiersze = []
+    for x in rek:
+        wiersze.append([
+            x["nazwa"],
+            x["proby"],
+            _b(x["min"], min_m, fmt_pl(x["min"], 2)),
+            _b(x["avg"], min_a, fmt_pl(x["avg"], 2)),
+            _b(x["std"], min_s, fmt_pl(x["std"], 2)),
+            _b(x["time"], min_t, fmt_pl(x["time"], 4)),
+            _b(x["luka"], min_l, f"{x['luka']:+.2f}%".replace(".", ",")),
+        ])
+    print(tabela_md(
+        ["Algorytm", "Próby", "Min", "Średnia", "Odch. std.", "Czas śr. [s]", "Luka min vs Solver"],
+        wiersze,
+        [":---", "---:", "---:", "---:", "---:", "---:", "---:"]
+    ))
+
+
+def rysuj_boxplot_final(n, pomin_ga=False):
+    dane_box, nazwy_box = [], []
+    for alg, etap in [("NN+HC", "Wszystkie starty"), ("IHC", "Finał"), ("SA", "Finał"),
+                      ("SA", "Optuna finał"), ("TS", "Finał"), ("GA", "Finał"),
+                      ("ILS", "Finał"), ("ILS+zastój", "Finał")]:
+        if pomin_ga and alg == "GA":
+            continue
+        sub = konf_p[(konf_p["Miasta"] == n) & (konf_p["Algorytm"] == alg) & (konf_p["Etap"] == etap)]
+        if alg == "NN+HC":
+            sub = sub[sub["Ustawienia"].str.contains("invert")]
+        if sub.empty:
+            continue
+        cid = sub.iloc[0]["ID"]
+        vals = proby[proby["ID"] == cid]["Długość"].to_numpy(dtype=float)
+        dane_box.append(vals)
+        nazwy_box.append("SA\n(Optuna)" if etap == "Optuna finał" else ("NN+HC" if alg == "NN+HC" else alg))
+
+    fig, ax = plt.subplots(figsize=(8.6, 3.45))
+    bp = ax.boxplot(dane_box, patch_artist=True, labels=nazwy_box, showfliers=True,
+                    medianprops=dict(color="#16323F", linewidth=1.8),
+                    flierprops=dict(marker="o", markersize=3, markerfacecolor="#94A3B8", markeredgecolor="none", alpha=0.6))
+    for i, patch in enumerate(bp["boxes"]):
+        patch.set_facecolor(KOLOR_DOBRY if "ILS" in nazwy_box[i] else "#CBD5E1")
+        patch.set_edgecolor("#264653")
+        patch.set_alpha(0.88)
+
+    ax.axhline(solver_min[n], color="#B91C1C", linestyle="--", linewidth=1.3, label=f"Min. Solvera ({fmt_pl(solver_min[n], 0)})")
+    ax.set_ylabel("Długość trasy")
+    tytul_extra = " (bez GA dla czytelności skali)" if pomin_ga else ""
+    ax.set_title(f"TSP {n} – rozkład wszystkich wyników w etapie Finał{tytul_extra}", pad=10)
+    ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda val, pos: fmt_pl(val, 0)))
+    ax.legend(loc="upper right", fontsize=8.5)
+    ax.grid(axis="x", visible=False)
+    fig.tight_layout()
+    plt.show()
+```
+
+::: {.panel-tabset}
+
+## TSP 48
+
+```{python}
+#| output: asis
+pokaz_tabele_final(48)
+```
+
+```{python}
+#| label: fig-box-48
+#| fig-cap: "Rozkład wyników wszystkich prób na TSP 48 względem minimum Solvera."
+rysuj_boxplot_final(48)
+```
+
+## TSP 76
+
+```{python}
+#| output: asis
+pokaz_tabele_final(76)
+```
+
+```{python}
+#| label: fig-box-76
+#| fig-cap: "Rozkład wyników wszystkich prób na TSP 76 (GA pominięto na wykresie ze względu na inną skalę: średnia 150 527)."
+rysuj_boxplot_final(76, pomin_ga=True)
+```
+
+## TSP 127
+
+```{python}
+#| output: asis
+pokaz_tabele_final(127)
+```
+
+```{python}
+#| label: fig-box-127
+#| fig-cap: "Rozkład wyników wszystkich prób na TSP 127 (GA pominięto na wykresie ze względu na inną skalę: średnia 197 131)."
+rysuj_boxplot_final(127, pomin_ga=True)
+```
+
+:::
+
+## Kompromis jakość vs czas
+
+Poniższa tabela porównuje wszystkie badane algorytmy jednocześnie pod
+względem **jakości** (średnia luka procentowa względem **minimum**
+Solvera; wartość ujemna oznacza średnią trasę krótszą niż najlepszy
+wynik Solvera) oraz **średniego czasu obliczeń**. W kolumnie
+*Szybkość (TSP 127)* podano, ile razy dana metoda była szybsza od
+Solvera na największej instancji.
+
+```{python}
+#| output: asis
+
+wiersze_cfg = [
+    ("NN", "Wszystkie starty", "NN", "Błyskawiczny start; słaba jakość"),
+    ("NN+HC", "Wszystkie starty", "**NN+HC (invert)**", "Najlepszy stosunek jakości do czasu"),
+    ("TS", "Finał", "TS", "Świetny kompromis poniżej 0,4 s"),
+    ("IHC", "Finał", "IHC", "Bardzo dobry i stabilny poniżej 0,6 s"),
+    ("SA", "Optuna finał", "SA (Optuna)", "Solidny po automatycznym strojeniu"),
+    ("SA", "Finał", "SA (ręczny)", "Słabszy i wolniejszy od Optuny"),
+    ("ILS+zastój", "Finał", "**ILS+zastój**", "Najlepszy na TSP 127; 2× szybszy od ILS"),
+    ("ILS", "Finał", "ILS", "Najwyższa stabilność na TSP 48 i 76"),
+    ("GA", "Finał", "GA", "Wymaga większego budżetu pokoleń"),
+]
+
+wiersze_kt = []
+for alg, etap, nazwa, opis in wiersze_cfg:
+    komorki = [nazwa]
+    t127 = None
+    for n in INSTANCJE:
+        sub = konf_p[(konf_p["Miasta"] == n) & (konf_p["Algorytm"] == alg) & (konf_p["Etap"] == etap)]
+        if alg == "NN+HC":
+            sub = sub[sub["Ustawienia"].str.contains("invert")]
+        if sub.empty:
+            komorki.append("—")
+            continue
+        r = sub.iloc[0]
+        gap = (r["Średnia"] / solver_min[n] - 1) * 100
+        t = r["Czas śr. [s]"]
+        if n == 127:
+            t127 = t
+        czas_str = f"{fmt_pl(t, 4)} s" if t < 0.05 else f"{fmt_pl(t, 2)} s"
+        komorki.append(f"{gap:+.2f}% · {czas_str}".replace(".", ","))
+    przysp = f"{fmt_pl(solver_time[127] / t127, 0)}×" if t127 else "—"
+    komorki.extend([przysp, opis])
+    wiersze_kt.append(komorki)
+
+solver_row = ["**Solver (bazowy)**"]
+for n in INSTANCJE:
+    gap_s = (solver_avg[n] / solver_min[n] - 1) * 100
+    solver_row.append(f"{gap_s:+.2f}% · {fmt_pl(solver_time[n], 0)} s".replace(".", ","))
+solver_row.extend(["1×", "Punkt odniesienia (bardzo wolny)"])
+wiersze_kt.append(solver_row)
+
+print(tabela_md(
+    ["Algorytm", "TSP 48 (luka · czas)", "TSP 76 (luka · czas)", "TSP 127 (luka · czas)", "Szybkość (TSP 127)", "Ocena praktyczna"],
+    wiersze_kt,
+    [":---", "---:", "---:", "---:", "---:", ":---"]
+))
+```
+
+
+# Wnioski końcowe
+
+1. **Wyraźna przewaga nad Solverem:** wszystkie metaheurystyki sąsiedztwa
+   (`IHC`, `SA`, `TS`, `ILS`, `ILS+zastój`) oraz nasze autorskie
+   usprawnienie **`NN+HC`** pobiły rekord Solvera na każdej instancji:
+   - **TSP 48:** `10 628,00` vs `11 019,00` (**`-3,55%`**),
+   - **TSP 76:** `108 159,44` vs `112 837,74` (**`-4,15%`**),
+   - **TSP 127:** `118 293,52` vs `128 454,25` (**`-7,91%`**).
+2. **Najwyższa jakość i powtarzalność:** najlepiej wypadł **`ILS`** oraz
+   **`ILS+zastój`**. Na TSP 48 średnia `ILS` wyniosła `10 637,12` (odch.
+   std. `18,93`), na TSP 76 `108 262,31` (odch. std. `282,21`), a na TSP 127
+   zwyciężył **`ILS+zastój`** ze średnią `119 216,88` (odch. std. `618,86`),
+   rekordem całego projektu **`118 293,52`** i dwukrotnie krótszym czasem
+   niż bazowy `ILS`.
+3. **Szybkość i kompromis jakość–czas:** wszystkie algorytmy w Pythonie
+   działały o **2–3 rzędy wielkości szybciej** niż Solver Excela
+   (`77–227 s`). Autorskie **`NN+HC`** (`1–21 ms`) okazało się bezkonkurencyjne
+   pod względem stosunku jakości do czasu, a w przedziale ułamka sekundy
+   bardzo dobrze spisywały się **`TS`** i **`IHC`**.
+4. **Kluczowa rola operatora `invert` (2-opt):** wybór rodzaju sąsiedztwa
+   miał większy wpływ na wynik niż drobne zmiany pozostałych parametrów –
+   `invert` zdominował `insert` i `swap` we wszystkich algorytmach lokalnych.
+5. **Ograniczenia `GA` bez wspomagania lokalnego:** algorytm genetyczny
+   wymagał bardzo starannego doboru operatorów (turniej, `OX`/`PMX`, elita,
+   niska mutacja) oraz dużego budżetu pokoleń; przy losowym starcie na 76 i
+   127 miastach (z mutacją `insert` wybraną minimalną przewagą w bazie)
+   wyraźnie ustępował metodom opartym na sąsiedztwie.
+6. **Przewaga automatycznego strojenia (`Optuna`):** strojenie uwzględniające
+   zależności między `T0`, `alpha`, `L` i liczbą epok pokonało ręczny dobór
+   parametrów `SA` na każdej instancji (na TSP 127 poprawa średniej o ponad
+   `4 000` przy krótszym czasie).
+7. **Skalowalność:** wraz ze wzrostem liczby miast (`48 → 76 → 127`) rosła
+   przewaga metaheurystyk nad Solverem oraz znaczenie mechanizmów ucieczki
+   z optimów lokalnych – co najdobitniej potwierdziło zwycięstwo
+   `ILS+zastój` na największej instancji TSP 127.
