@@ -9,6 +9,9 @@ from projekt1.main import podsumuj, tabela, nowy_excel, zapisz
 
 
 POWTORZENIA = 3
+FINAL = 5
+ZIARNA = range(1, POWTORZENIA + 1)
+ZIARNA_FINAL = range(301,301 + FINAL)
 WYNIKI = Path(__file__).resolve().parent.parent / "wyniki" / "projekt2"
 RUCHY = ["swap", "insert", "invert"]
 SORTOWANIA = ["suma_malejaco", "suma_rosnaco", 
@@ -45,15 +48,85 @@ PLANY = {
     "NEH+HC": dict(sortowanie=SORTOWANIA, rodzaj=RUCHY,
                    limit_krokow=[10, 30, 60, 100], probka=[100, 300, 500, 1000]),
 }
+DLUZEJ = {
+    "IHC": dict(restarty=20),
+    "SA": dict(L=400, epoki=350),
+    "TS": dict(iteracje=800),
+    "GA": dict(pokolenie=400),
+    "IG": dict(cykle=400),
+}
+
+def zbadaj(P, alg, etap, ustawienia, ziarna = ZIARNA):
+    proby = []
+    for ziarno in ziarna:
+        rng = random.Random(ziarno)
+        start = perf_counter()
+        t = ALGORYTMY[alg](P,rng,**ustawienia)
+        sekundy = perf_counter() - start
+        makespan = sprawdz(t,P)
+        proby.append((ziarno,makespan,sekundy, [int(z) + 1 for z in t]))
+    s = podsumuj(len(P), alg, etap, ustawienia, proby)
+    print(f"{len(P):3} | {alg:6} | {etap:30} | min {s['minimum']} | "
+          f"średnia {s['srednia']:.1f} | czas {s['czas']:.3f} s", flush=True)
+    return s
+
+def eksperymenty(P):
+    serie = []
+    for alg, plan in PLANY.items():
+        baza = BAZY[alg]
+        wzorzec = zbadaj(P, alg, "baza", baza)
+        serie.append(wzorzec)
+        najlepsze = baza.copy()
+        for parametr, wartosci in plan.items():
+            porownanie = [wzorzec]
+            for w in wartosci:
+                if w != baza[parametr]:
+                    ustawienia = baza | {parametr: w}
+                    seria = zbadaj(P, alg, f"{parametr}={w}", ustawienia)
+                    serie.append(seria)
+                    porownanie.append(seria)
+            zwyciezca = min(porownanie, key=lambda s: s["srednia"])
+            najlepsze[parametr] = zwyciezca["ustawienia"][parametr]
+        najlepsze = najlepsze | DLUZEJ.get(alg, {})
+        serie.append(zbadaj(P, alg, "Finał", najlepsze, ZIARNA_FINAL))
+    return serie
+                
+def eksport(serie,nazwa):
+    wiersze = []
+    for s in serie:
+        kolejnosc = " ".join(str(z) for z in s ["trasa"])
+        wiersze.append([s["n"], s["alg"], s["minimum"], s["srednia"], 
+                        s["maksimum"], s["odchylenie"], s["czas"], 
+                        s["etap"],str(s["ustawienia"]), kolejnosc])
+    naglowki = ["Zadania", "Algorytm", "Minimum", "Średnia", "Maksimum",
+                "Odch. std.", "Czas śr. [s]", "Etap", "Ustawienia", "Kolejność"]
+    ranking = sorted(wiersze, key=lambda w: (w[0], w[2], w[3]))
+    wb = nowy_excel()
+    tabela(wb, "Ranking", "PFSP serie od najlepszego makespanu", naglowki, ranking)
+    tabela(wb, "Parametry", "PFSP wpływ parametrów, kolejność jak w testach", naglowki, wiersze)
+    WYNIKI.mkdir(parents=True, exist_ok=True)
+    return zapisz(wb,WYNIKI / nazwa)
+
+
+
+
+
 
 
 if __name__ == "__main__":
     P = losowe_dane(20, 5, 1)
-    for alg in ALGORYTMY:
-        t = ALGORYTMY[alg](P, random.Random(1), **BAZY[alg])
-        ile = 1
-        for parametr, wartosci in PLANY[alg].items():
-            if BAZY[alg][parametr] not in wartosci:
-                print("BRAK WARTOŚCI BAZOWEJ:", alg, parametr)
-            ile += len(wartosci) - 1
-        print(alg, "makespan:", sprawdz(t, P), "| ustawień do sprawdzenia:", ile)
+    sprawdz(ts(P, random.Random(1)), P)
+
+    start = perf_counter()
+    serie = eksperymenty(P)
+    print("Liczba serii:", len(serie))
+    print("Czas całości:", round(perf_counter() - start, 1), "s")
+
+    najlepsza = min(serie, key=lambda s: s["srednia"])
+    print("Najlepsza średnia:", najlepsza["alg"], najlepsza["etap"], najlepsza["srednia"])
+    print("Kolejność:", najlepsza["trasa"])
+    for s in serie:
+        if s["etap"] == "Finał":
+            print(s["alg"], s["minimum"], s["srednia"], s["ustawienia"])
+    plik = eksport(serie, "Proba_losowa_dane.xlsx")
+    print("Zapisano do pliku:", plik)
