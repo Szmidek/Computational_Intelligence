@@ -1,0 +1,431 @@
+---
+title: "Problem harmonogramowania zadań w permutacyjnym systemie przepływowym (PFSP)"
+subtitle: "Inteligencja obliczeniowa – projekt 2"
+
+author:
+  - Weronika Zacłona
+  - Mikołaj Szmid
+  - Karolina Wróbel
+  - Jakub Waśniowski
+
+lang: pl
+
+format:
+  html:
+    theme: litera
+    title-block-style: plain
+
+    mainfont: Georgia
+    fontsize: 16.5px
+    linestretch: 1.62
+    fontcolor: "#1F2933"
+    linkcolor: "#264653"
+    backgroundcolor: "#FFFFFF"
+
+    toc: true
+    toc-title: "Spis treści"
+    toc-location: left
+    toc-depth: 2
+
+    number-sections: true
+    number-depth: 3
+    anchor-sections: false
+
+    fig-align: center
+    fig-dpi: 150
+    fig-cap-location: bottom
+    tbl-cap-location: top
+
+    embed-resources: true
+
+    grid:
+      sidebar-width: 240px
+      body-width: 980px
+      margin-width: 30px
+
+    include-in-header:
+      text: |
+        <style>
+          #title-block-header {
+            border-bottom: 2px solid #264653;
+            padding-bottom: 1.1rem;
+            margin-bottom: 2rem;
+          }
+          #title-block-header .title {
+            color: #16323F;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+          }
+          #title-block-header .subtitle {
+            color: #2A9D8F;
+            font-size: 1.12rem;
+            margin-top: 0.25rem;
+          }
+          h1 {
+            color: #16323F;
+            border-bottom: 1.5px solid #D9E2EC;
+            padding-bottom: 0.35rem;
+            margin-top: 2.5rem;
+            margin-bottom: 1rem;
+            font-size: 1.7rem;
+          }
+          h2 {
+            color: #264653;
+            margin-top: 1.9rem;
+            margin-bottom: 0.7rem;
+            font-size: 1.28rem;
+          }
+          h3 {
+            color: #334E68;
+            font-size: 1.08rem;
+            margin-top: 1.2rem;
+          }
+          /* Bez suwaków i uciętych boków na wykresach */
+          .cell-output-display {
+            overflow-x: visible !important;
+          }
+          .cell-output-display img,
+          figure img {
+            max-width: 100% !important;
+            width: 100% !important;
+            height: auto !important;
+            display: block;
+            margin: 0.4rem auto;
+          }
+          figure figcaption {
+            font-size: 0.88rem;
+            color: #52606D;
+            text-align: center;
+            margin-top: 0.45rem;
+          }
+          /* Spokojne, stonowane znaczniki inline */
+          code {
+            color: #16323F;
+            background-color: #EEF2F6;
+            padding: 0.1rem 0.3rem;
+            border-radius: 3px;
+            font-size: 0.88em;
+          }
+          /* Eleganckie tabele dopasowane do szerokości */
+          table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.2rem 0 1.5rem 0;
+            font-size: 0.85rem;
+            box-shadow: 0 1px 3px rgba(16, 42, 67, 0.06);
+          }
+          thead th {
+            background-color: #264653 !important;
+            color: #FFFFFF !important;
+            font-weight: 600;
+            padding: 0.55rem 0.5rem;
+            border-bottom: 2px solid #16323F;
+            white-space: normal;
+            line-height: 1.25;
+          }
+          tbody td {
+            padding: 0.44rem 0.5rem;
+            border-bottom: 1px solid #E4EBF0;
+          }
+          tbody tr:nth-child(even) {
+            background-color: #F5F8FA;
+          }
+          tbody tr:hover {
+            background-color: #EAF2F5;
+          }
+          /* Zakładki panel-tabset */
+          .panel-tabset .nav-tabs {
+            border-bottom: 2px solid #D9E2EC;
+            margin-bottom: 1rem;
+          }
+          .panel-tabset .nav-link {
+            color: #486581;
+            font-weight: 600;
+            font-size: 0.95rem;
+            border: none;
+            border-bottom: 3px solid transparent;
+            padding: 0.5rem 1rem;
+          }
+          .panel-tabset .nav-link.active {
+            color: #16323F;
+            background: transparent;
+            border-bottom: 3px solid #2A9D8F;
+          }
+          /* Spis treści po lewej */
+          #TOC .nav-link {
+            font-size: 0.88rem;
+            padding-top: 0.22rem;
+            padding-bottom: 0.22rem;
+          }
+          #TOC .nav-link.active {
+            color: #2A9D8F;
+            font-weight: 700;
+          }
+        </style>
+
+jupyter: python3
+
+execute:
+  echo: false
+  warning: false
+  error: false
+---
+
+# Wprowadzenie
+
+Celem drugiej części projektu jest porównanie skuteczności
+wybranych algorytmów heurystycznych i metaheurystycznych
+w rozwiązywaniu problemu harmonogramowania zadań w permutacyjnym
+systemie przepływowym (ang. *Permutation Flow Shop Scheduling
+Problem*, PFSP).
+
+W odróżnieniu od problemu komiwojażera analizowanego w pierwszej
+części projektu, w którym minimalizowano całkowitą długość trasy,
+w problemie PFSP poszukujemy takiej kolejności wykonywania zadań
+na maszynach, która pozwala zminimalizować czas zakończenia
+realizacji wszystkich zadań (ang. *makespan*).
+
+Zakres projektu obejmuje implementację w języku Python
+sześciu algorytmów:
+
+- algorytm Nawaza, Enscore'a i Hama (NEH),
+- algorytm wspinaczki z multistartem (*Iterated Hill Climbing*, IHC),
+- symulowane wyżarzanie (*Simulated Annealing*, SA),
+- przeszukiwanie tabu (*Tabu Search*, TS),
+- algorytm genetyczny (*Genetic Algorithm*, GA),
+- iteracyjny algorytm zachłanny (*Iterated Greedy*, IG).
+
+Istotnym elementem projektu jest analiza wpływu parametrów
+poszczególnych algorytmów na jakość uzyskiwanych rozwiązań
+oraz czas obliczeń. Badania obejmą trzy instancje problemu,
+co pozwoli ocenić zachowanie algorytmów wraz ze wzrostem
+rozmiaru problemu.
+
+Ze względu na losowy charakter większości analizowanych metod
+eksperymenty zostaną przeprowadzone wielokrotnie, umożliwiając
+ocenę zarówno najlepszych uzyskanych rozwiązań, jak i ich
+powtarzalności. Punkt odniesienia do oceny skuteczności
+algorytmów będą stanowiły wyniki uzyskane za pomocą dodatku
+Solver w programie Microsoft Excel.
+
+Dodatkowym celem projektu jest ocena skuteczności wybranych
+usprawnień algorytmów oraz określenie kompromisu pomiędzy
+jakością uzyskiwanych rozwiązań a nakładem obliczeniowym
+niezbędnym do ich otrzymania.
+
+# Charakterystyka problemu PFSP
+
+## Sformułowanie problemu
+
+Problem harmonogramowania zadań w permutacyjnym systemie
+przepływowym należy do klasy problemów optymalizacji
+kombinatorycznej. Polega na wyznaczeniu takiej kolejności
+realizacji zbioru zadań na określonym zbiorze maszyn,
+aby zminimalizować czas zakończenia wszystkich operacji.
+
+Rozważamy zbiór $n$ zadań oraz zbiór $m$ maszyn.
+Każde zadanie wymaga wykonania jednej operacji na każdej
+z maszyn, przy czym kolejność przechodzenia przez maszyny
+jest jednakowa dla wszystkich zadań.
+
+W analizowanym problemie przyjmujemy następujące założenia:
+
+- każde zadanie jest wykonywane na wszystkich maszynach
+  w kolejności od $M_1$ do $M_m$,
+- kolejność wykonywania zadań jest identyczna na każdej maszynie,
+- każda maszyna może wykonywać w danym momencie tylko jedno zadanie,
+- każde zadanie może być wykonywane w danym momencie
+  tylko na jednej maszynie,
+- rozpoczęta operacja nie może zostać przerwana,
+- czasy wykonywania poszczególnych operacji są znane,
+- wszystkie zadania są dostępne w chwili rozpoczęcia harmonogramu.
+
+Dane wejściowe reprezentujemy za pomocą macierzy czasów
+wykonywania operacji:
+
+$$
+P =
+\begin{bmatrix}
+p_{11} & p_{12} & \cdots & p_{1m} \\
+p_{21} & p_{22} & \cdots & p_{2m} \\
+\vdots & \vdots & \ddots & \vdots \\
+p_{n1} & p_{n2} & \cdots & p_{nm}
+\end{bmatrix}
+$$
+
+gdzie $p_{ij}$ oznacza czas wykonywania zadania $i$
+na maszynie $j$.
+
+Rozwiązanie problemu stanowi permutacja zadań
+$\pi=(\pi_1,\pi_2,\ldots,\pi_n)$, określająca kolejność
+ich wykonywania na wszystkich maszynach.
+
+Dla $n$ zadań liczba możliwych permutacji wynosi $n!$.
+Wraz ze wzrostem liczby zadań przestrzeń dopuszczalnych
+rozwiązań rośnie bardzo szybko, co uzasadnia zastosowanie
+metod heurystycznych i metaheurystycznych zamiast pełnego
+przeglądu wszystkich możliwych uszeregowań.
+
+## Funkcja celu
+
+Funkcję celu w problemie PFSP stanowi czas zakończenia
+realizacji wszystkich zadań na ostatniej maszynie,
+określany jako *makespan* i oznaczany symbolem $C_{\max}$.
+
+Niech $C_{k,j}$ oznacza moment zakończenia wykonywania
+zadania znajdującego się na $k$-tej pozycji permutacji
+na maszynie $j$.
+
+Rozpoczęcie wykonywania danej operacji jest możliwe
+dopiero po zakończeniu dwóch operacji poprzedzających:
+
+- wykonywania tego samego zadania na poprzedniej maszynie,
+- wykonywania poprzedniego zadania na tej samej maszynie.
+
+Momenty zakończenia poszczególnych operacji wyznaczamy
+rekurencyjnie według zależności:
+
+$$
+C_{k,j} =
+\max(C_{k-1,j}, C_{k,j-1}) + p_{\pi_k,j}
+$$
+
+przy warunkach początkowych:
+
+$$
+C_{0,j}=0, \qquad C_{k,0}=0
+$$
+
+Wartość funkcji celu dla danej permutacji zadań
+jest równa momentowi zakończenia ostatniego zadania
+na ostatniej maszynie:
+
+$$
+C_{\max}(\pi)=C_{n,m}
+$$
+
+Problem optymalizacyjny można zatem zapisać w postaci:
+
+$$
+\min_{\pi \in S_n} C_{\max}(\pi)
+$$
+
+gdzie:
+
+- $n$ – liczba zadań,
+- $m$ – liczba maszyn,
+- $S_n$ – zbiór wszystkich permutacji $n$ zadań,
+- $\pi_k$ – zadanie znajdujące się na $k$-tej pozycji permutacji,
+- $p_{\pi_k,j}$ – czas wykonywania zadania $\pi_k$ na maszynie $j$,
+- $C_{k,j}$ – moment zakończenia odpowiedniej operacji.
+
+Im mniejsza wartość $C_{\max}$, tym krótszy czas
+realizacji wszystkich zadań i tym lepsze rozwiązanie
+z punktu widzenia przyjętego kryterium optymalizacji.
+
+## Przykład obliczania makespanu
+
+W celu zilustrowania sposobu wyznaczania wartości funkcji
+celu rozważmy przykładowy problem składający się z trzech
+zadań oraz dwóch maszyn.
+
+| Zadanie | Maszyna 1 | Maszyna 2 |
+|:--------|----------:|----------:|
+| Z1 | 3 | 2 |
+| Z2 | 1 | 4 |
+| Z3 | 2 | 1 |
+
+: Przykładowa macierz czasów wykonywania operacji. {#tbl-przyklad}
+
+Dla kolejności zadań $\pi=(1,2,3)$ momenty zakończenia
+poszczególnych operacji przedstawiają się następująco:
+
+| Zadanie | Maszyna 1 | Maszyna 2 |
+|:--------|----------:|----------:|
+| Z1 | 3 | 5 |
+| Z2 | 4 | 9 |
+| Z3 | 6 | 10 |
+
+Wartość funkcji celu wynosi zatem:
+
+$$
+C_{\max}(1,2,3)=10
+$$
+
+Po zmianie kolejności wykonywania zadań na
+$\pi=(2,1,3)$ otrzymujemy:
+
+| Zadanie | Maszyna 1 | Maszyna 2 |
+|:--------|----------:|----------:|
+| Z2 | 1 | 5 |
+| Z1 | 4 | 7 |
+| Z3 | 6 | 8 |
+
+$$
+C_{\max}(2,1,3)=8
+$$
+
+Zmiana kolejności wykonywania zadań pozwoliła skrócić
+całkowity czas realizacji harmonogramu o 20%, pomimo
+że czasy wykonywania poszczególnych operacji pozostały
+niezmienione.
+
+Przykład ten ilustruje wpływ kolejności zadań na stopień
+wykorzystania maszyn oraz wartość funkcji celu.
+
+## Funkcja celu
+
+Funkcję celu w problemie PFSP stanowi czas zakończenia
+realizacji wszystkich zadań na ostatniej maszynie,
+określany jako *makespan* i oznaczany symbolem $C_{\max}$.
+
+Niech $C_{k,j}$ oznacza moment zakończenia wykonywania
+zadania znajdującego się na $k$-tej pozycji permutacji
+na maszynie $j$.
+
+Rozpoczęcie wykonywania danej operacji jest możliwe
+dopiero po zakończeniu dwóch operacji poprzedzających:
+
+- wykonywania tego samego zadania na poprzedniej maszynie,
+- wykonywania poprzedniego zadania na tej samej maszynie.
+
+Momenty zakończenia poszczególnych operacji wyznaczamy
+rekurencyjnie według zależności:
+
+$$
+C_{k,j} =
+\max(C_{k-1,j}, C_{k,j-1}) + p_{\pi_k,j}
+$$
+
+przy warunkach początkowych:
+
+$$
+C_{0,j}=0, \qquad C_{k,0}=0
+$$
+
+Wartość funkcji celu dla danej permutacji zadań
+jest równa momentowi zakończenia ostatniego zadania
+na ostatniej maszynie:
+
+$$
+C_{\max}(\pi)=C_{n,m}
+$$
+
+Problem optymalizacyjny można zatem zapisać w postaci:
+
+$$
+\min_{\pi \in S_n} C_{\max}(\pi)
+$$
+
+gdzie:
+
+- $n$ – liczba zadań,
+- $m$ – liczba maszyn,
+- $S_n$ – zbiór wszystkich permutacji $n$ zadań,
+- $\pi_k$ – zadanie znajdujące się na $k$-tej pozycji permutacji,
+- $p_{\pi_k,j}$ – czas wykonywania zadania $\pi_k$ na maszynie $j$,
+- $C_{k,j}$ – moment zakończenia odpowiedniej operacji.
+
+Im mniejsza wartość $C_{\max}$, tym krótszy czas
+realizacji wszystkich zadań i tym lepsze rozwiązanie
+z punktu widzenia przyjętego kryterium optymalizacji.
