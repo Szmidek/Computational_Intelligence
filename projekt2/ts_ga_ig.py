@@ -5,7 +5,7 @@ import numpy as np
 from projekt2.pfsp import (losowe_dane,cmax, cmax_all,
                            sprawdz,pary,ocen_sasiadow,wstaw_najlepiej,hc)
 from projekt1.main import losowa, ruch, mutuj, proba_par,krzyzuj, rodzice
-
+from projekt2.heurystyki import neh
 
 def poczatek(P, rng, start):
     if start is None:
@@ -38,9 +38,36 @@ def ts(P, rng, start=None, rodzaj = "insert",iteracje = 200, tabu=10, probka = 5
     return best
 
 
+
+
+def ig(P, rng, start=None, rodzaj = "insert",usun = 4, cykle = 100, probka = 200):
+    t = poczatek(P,rng,start)
+    f = cmax(np.array(t), P)
+    best, bf = t.copy(), f
+    for _ in range(cykle):
+        wyjete = rng.sample(t,usun)
+        nowa = [z for z in t if z not in wyjete]
+        for z in wyjete:
+            nowa = wstaw_najlepiej(nowa, z , P)
+        nowa = hc(nowa, P, rodzaj, 5, probka, rng)
+        g = cmax(np.array(nowa),P)
+        if g < f:
+            t,f = nowa,g
+        if g < bf:
+            best, bf = nowa.copy(), g
+    return best
+
+
 if __name__ == "__main__":
     maly = np.array([[3, 2], [1, 4], [2, 1]])
     print("TS:", sprawdz(ts(maly, random.Random(1)), maly))
+    print("IG:", sprawdz(ig(maly, random.Random(1), usun=1), maly))
 
     P = losowe_dane(7, 4, 1)
     print("TS:", sprawdz(ts(P, random.Random(1)), P))
+    print("IG:", sprawdz(ig(P, random.Random(1)), P))
+
+    P = losowe_dane(50, 10, 1)
+    h = neh(P)
+    print("NEH:", sprawdz(h, P))
+    print("IG od NEH:", sprawdz(ig(P, random.Random(1), start=h), P))
