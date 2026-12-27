@@ -73,8 +73,21 @@ def eksperymenty(P):
                     serie.append(zbadaj(P,alg,f"{parametr}={w}", ustawienia))
     return serie
                 
-
-
+def eksport(serie,nazwa):
+    wiersze = []
+    for s in serie:
+        kolejnosc = " ".join(str(z) for z in s ["trasa"])
+        wiersze.append([s["n"], s["alg"], s["minimum"], s["srednia"], 
+                        s["maksimum"], s["odchylenie"], s["czas"], 
+                        s["etap"],str(s["ustawienia"]), kolejnosc])
+    naglowki = ["Zadania", "Algorytm", "Minimum", "Średnia", "Maksimum",
+                "Odch. std.", "Czas śr. [s]", "Etap", "Ustawienia", "Kolejność"]
+    ranking = sorted(wiersze, key=lambda w: (w[0], w[2], w[3]))
+    wb = nowy_excel()
+    tabela(wb, "Ranking", "PFSP serie od najlepszego makespanu", naglowki, ranking)
+    tabela(wb, "Parametry", "PFSP wpływ parametrów, kolejność jak w testach", naglowki, wiersze)
+    WYNIKI.mkdir(parents=True, exist_ok=True)
+    return zapisz(wb,WYNIKI / nazwa)
 
 
 
@@ -83,7 +96,7 @@ def eksperymenty(P):
 
 
 if __name__ == "__main__":
-    P = losowe_dane(50, 10, 1)
+    P = losowe_dane(20, 5, 1)
     sprawdz(ts(P, random.Random(1)), P)
 
     start = perf_counter()
@@ -94,3 +107,5 @@ if __name__ == "__main__":
     najlepsza = min(serie, key=lambda s: s["srednia"])
     print("Najlepsza średnia:", najlepsza["alg"], najlepsza["etap"], najlepsza["srednia"])
     print("Kolejność:", najlepsza["trasa"])
+    plik = eksport(serie, "Proba_losowa_dane.xlsx")
+    print("Zapisano do pliku:", plik)
