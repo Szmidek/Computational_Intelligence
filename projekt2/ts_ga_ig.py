@@ -51,23 +51,63 @@ def ig(P, rng, start=None, rodzaj = "insert",usun = 4, cykle = 100, probka = 200
             nowa = wstaw_najlepiej(nowa, z , P)
         nowa = hc(nowa, P, rodzaj, 5, probka, rng)
         g = cmax(np.array(nowa),P)
-        if g < f:
+        if g <= f:
             t,f = nowa,g
         if g < bf:
             best, bf = nowa.copy(), g
     return best
 
+def ga(P, rng, start= None, rodzaj = "insert", selekcja = "turniej", krzyzowanie = "OX",
+       pm = 0.2, pc = 0.9, populacja = 60, pokolenie = 120, elita =2):
+    n = len(P)
+    pop = [losowa(n,rng) for _ in range(populacja)]
+    if start is not None:
+        pop[0] = list(start)
+    best, bf = None, math.inf
+    for nr in range(pokolenie + 1):
+        koszty = cmax_all(np.array(pop), P)
+        kolejnosc = np.argsort(koszty,kind = "stable")
+        pop = [pop[i] for i in kolejnosc]
+        koszty = koszty[kolejnosc].tolist()
+        if koszty[0] < bf:
+            best, bf = pop[0],koszty[0]
+        if nr == pokolenie:
+            break
+        nowa = pop[:elita]
+        r = rodzice(pop, koszty, selekcja, rng, 2 * (populacja - elita))
+        
+        for i in range(0, len(r),2):
+            dziecko = r[i].copy()
+            if rng.random() < pc and r[i] != r[i+1]:
+                dziecko = krzyzuj(r[i],r[i+1], krzyzowanie,rng)
+            if rng.random() < pm:
+                dziecko = mutuj(dziecko, rodzaj, rng)
+            nowa.append(dziecko)
+        pop = nowa
+    return best
+        
+        
+        
 
 if __name__ == "__main__":
     maly = np.array([[3, 2], [1, 4], [2, 1]])
     print("TS:", sprawdz(ts(maly, random.Random(1)), maly))
     print("IG:", sprawdz(ig(maly, random.Random(1), usun=1), maly))
+    print("GA:", sprawdz(ga(maly, random.Random(1)), maly))
 
     P = losowe_dane(7, 4, 1)
     print("TS:", sprawdz(ts(P, random.Random(1)), P))
     print("IG:", sprawdz(ig(P, random.Random(1)), P))
+    print("GA:", sprawdz(ga(P, random.Random(1)), P))
 
     P = losowe_dane(50, 10, 1)
     h = neh(P)
     print("NEH:", sprawdz(h, P))
     print("IG od NEH:", sprawdz(ig(P, random.Random(1), start=h), P))
+    print("GA losowo:", sprawdz(ga(P, random.Random(1)), P))
+    print("GA od NEH:", sprawdz(ga(P, random.Random(1), start=h), P))
+
+    for s in ("turniej", "ruletka", "ruletka2", "ranking"):
+        for k in ("OX", "PMX", "CX"):
+            t = ga(P, random.Random(1), selekcja=s, krzyzowanie=k)
+            print(s, k, sprawdz(t, P))
