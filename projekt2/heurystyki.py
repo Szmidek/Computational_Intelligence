@@ -80,7 +80,7 @@ def temperatura_poczatkowa(P, rng, rodzaj, p0=0.8):
 # ===================== SA =====================
 
 def sa(P, rng, rodzaj="invert", p0=0.8,
-       alpha=0.97, L=100, epoki=150):
+       alpha=0.97, L=100, epoki=150, start=None):
 
     n = len(P)
 
@@ -89,7 +89,12 @@ def sa(P, rng, rodzaj="invert", p0=0.8,
 
     T = temperatura_poczatkowa(P, rng, rodzaj, p0)
 
-    t = losowa(n, rng)
+    if start is None:
+        t = losowa(n, rng)
+    else:
+        t = list(start)
+        sprawdz(t,P)
+
     f = cmax(np.array(t), P)
 
     best = t.copy()
@@ -185,3 +190,22 @@ if __name__ == "__main__":
 
         wynik = neh_hc(P, limit_krokow=10, probka=100)
         print("NEH + HC:", sprawdz(wynik, P))
+
+
+print("\nSA ze startem od NEH:")
+
+P = losowe_dane(50, 5, 1)
+rng = random.Random(1)
+
+start = neh(P)
+kopia = start.copy()
+
+wynik = sa(P, rng, start=start)
+
+print("Makespan NEH:", sprawdz(start, P))
+print("Makespan SA:", sprawdz(wynik, P))
+print("Wynik nie gorszy:", cmax(np.array(wynik), P)
+        <= cmax(np.array(kopia), P))
+print("Start bez zmian:", start == kopia)
+
+        
