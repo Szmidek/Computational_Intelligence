@@ -373,59 +373,626 @@ niezmienione.
 Przykład ten ilustruje wpływ kolejności zadań na stopień
 wykorzystania maszyn oraz wartość funkcji celu.
 
-## Funkcja celu
+Na @fig-gantt przedstawiono harmonogramy dla obu rozważanych
+kolejności zadań. Przerwy pomiędzy operacjami odpowiadają
+okresom bezczynności poszczególnych maszyn.
 
-Funkcję celu w problemie PFSP stanowi czas zakończenia
-realizacji wszystkich zadań na ostatniej maszynie,
-określany jako *makespan* i oznaczany symbolem $C_{\max}$.
+```{python}
+#| label: fig-gantt
+#| fig-cap: "Porównanie harmonogramów dla dwóch kolejności wykonywania zadań."
+#| fig-width: 9
+#| fig-height: 5.5
 
-Niech $C_{k,j}$ oznacza moment zakończenia wykonywania
-zadania znajdującego się na $k$-tej pozycji permutacji
-na maszynie $j$.
+import numpy as np
+import matplotlib.pyplot as plt
 
-Rozpoczęcie wykonywania danej operacji jest możliwe
-dopiero po zakończeniu dwóch operacji poprzedzających:
+P = np.array([
+    [3, 2],
+    [1, 4],
+    [2, 1]
+])
 
-- wykonywania tego samego zadania na poprzedniej maszynie,
-- wykonywania poprzedniego zadania na tej samej maszynie.
+kolory = ["#264653", "#2A9D8F", "#E9C46A"]
 
-Momenty zakończenia poszczególnych operacji wyznaczamy
-rekurencyjnie według zależności:
+plt.rcParams.update({
+    "font.family": "serif",
+    "font.serif": ["Georgia", "DejaVu Serif"],
+    "axes.spines.top": False,
+    "axes.spines.right": False
+})
+
+fig, osie = plt.subplots(2, 1, sharex=True)
+
+for ax, kolejnosc in zip(osie, [[0, 1, 2], [1, 0, 2]]):
+
+    czasy = np.zeros(P.shape[1], dtype=int)
+
+    for zadanie in kolejnosc:
+        for m in range(P.shape[1]):
+
+            start = max(czasy[m], czasy[m-1] if m > 0 else 0)
+            koniec = start + P[zadanie, m]
+
+            ax.barh(m, P[zadanie, m], left=start,
+                    color=kolory[zadanie], height=0.45)
+
+            ax.text(start + P[zadanie, m] / 2, m,
+                    f"Z{zadanie+1}", ha="center", va="center",
+                    color="black" if zadanie == 2 else "white")
+
+            czasy[m] = koniec
+
+    ax.set_yticks([0, 1], ["M1", "M2"])
+    ax.invert_yaxis()
+
+    ax.axvline(czasy[-1], color="#E76F51",
+               linestyle="--")
+
+    ax.set_title(
+        f"Kolejność {tuple(z+1 for z in kolejnosc)} "
+        f"— makespan = {czasy[-1]}"
+    )
+
+    ax.set_xlim(0, 10.5)
+    ax.set_xticks(range(11))
+    ax.tick_params(axis="x", labelbottom=True)
+    ax.set_axisbelow(True)
+    ax.grid(axis="x", alpha=0.25)
+
+osie[-1].set_xlabel("Czas")
+
+plt.tight_layout(h_pad=3.0)
+plt.show()
+```
+
+# Badane algorytmy i założenia eksperymentów
+
+## Trzy typy ruchów (definicja sąsiedztwa)
+
+W algorytmach wykorzystujących przeszukiwanie lokalne
+istotną rolę odgrywa sposób generowania rozwiązań
+sąsiednich. Sąsiedztwo $N(\pi)$ danej permutacji stanowi
+zbiór rozwiązań, które można uzyskać poprzez wykonanie
+określonej operacji, nazywanej ruchem.
+
+W ramach projektu wykorzystujemy trzy klasyczne operatory
+generowania rozwiązań sąsiednich:
+
+- **`swap`** – zamiana miejscami dwóch zadań znajdujących
+  się na pozycjach $i$ oraz $j$.
+- **`insert`** – usunięcie zadania z pozycji $i$ i wstawienie
+  go na pozycję $j$, z odpowiednim przesunięciem pozostałych
+  zadań.
+- **`invert`** – odwrócenie kolejności zadań znajdujących
+  się pomiędzy pozycjami $i$ oraz $j$ włącznie.
+
+Przykładowe działanie poszczególnych operatorów dla
+permutacji początkowej $\pi=(1,2,3,4,5)$ przedstawiono
+w @tbl-sasiedztwa.
+
+| Rodzaj ruchu | Pozycje | Permutacja wynikowa |
+|:-------------|:-------:|:--------------------|
+| Swap | 2, 5 | (1, 5, 3, 4, 2) |
+| Insert | 2, 5 | (1, 3, 4, 5, 2) |
+| Invert | 2, 5 | (1, 5, 4, 3, 2) |
+
+: Przykładowe działanie operatorów generowania sąsiedztwa. {#tbl-sasiedztwa}
+
+Liczba możliwych ruchów zależy od liczby zadań oraz
+rodzaju zastosowanego operatora. Dla ruchów typu
+`swap` oraz `invert` liczba par pozycji wynosi:
 
 $$
-C_{k,j} =
-\max(C_{k-1,j}, C_{k,j-1}) + p_{\pi_k,j}
+\binom{n}{2}=\frac{n(n-1)}{2}
 $$
 
-przy warunkach początkowych:
+W przypadku ruchu `insert` istotny jest również kierunek
+przeniesienia zadania, dlatego liczba uporządkowanych
+par pozycji wynosi:
 
 $$
-C_{0,j}=0, \qquad C_{k,0}=0
+n(n-1)
 $$
 
-Wartość funkcji celu dla danej permutacji zadań
-jest równa momentowi zakończenia ostatniego zadania
-na ostatniej maszynie:
+Poszczególne ruchy zachowują poprawność permutacji,
+jednak mogą prowadzić do różnych zmian wartości funkcji
+celu. W przeciwieństwie do symetrycznego problemu
+komiwojażera zmiana kolejności zadań wpływa na momenty
+zakończenia kolejnych operacji na maszynach. Z tego
+względu ocenę rozwiązania sąsiedniego przeprowadzamy
+poprzez ponowne obliczenie wartości makespanu.
+
+## Zakres badanych parametrów
+
+<!-- DO UZUPEŁNIENIA: tabela parametrów wszystkich algorytmów
+po ustaleniu ostatecznych konfiguracji eksperymentów. -->
+
+## Uwagi metodyczne i szczegóły implementacji
+
+<!-- DO UZUPEŁNIENIA: liczba powtórzeń, ziarna generatora,
+konfiguracje bazowe, pomiar czasu i sposób porównania algorytmów.
+Część kolegi. -->
+
+
+# Wyniki punktu odniesienia – Solver Excela
+
+<!-- DO UZUPEŁNIENIA: model Solvera, ograniczenia,
+ustawienia, wyniki i czasy obliczeń dla trzech instancji.
+Moja część. -->
+
+
+# Analiza algorytmów i wpływu parametrów
+
+## Algorytm Nawaza, Enscore'a i Hama (NEH)
+
+Heurystyka Nawaza, Enscore'a i Hama (NEH) jest algorytmem
+konstrukcyjnym przeznaczonym do rozwiązywania problemu
+harmonogramowania zadań w systemie przepływowym.
+W odróżnieniu od metod przeszukiwania lokalnego nie
+rozpoczyna działania od kompletnej permutacji zadań,
+lecz konstruuje rozwiązanie stopniowo, podejmując
+w kolejnych krokach decyzje zachłanne.
+
+W klasycznej wersji algorytmu NEH dla każdego zadania
+$i$ wyznaczana jest suma czasów wykonywania wszystkich
+jego operacji:
 
 $$
-C_{\max}(\pi)=C_{n,m}
+s_i = \sum_{j=1}^{m} p_{ij}
 $$
 
-Problem optymalizacyjny można zatem zapisać w postaci:
+Następnie zadania sortowane są malejąco według wartości
+$s_i$, dzięki czemu zadania o największym łącznym czasie
+wykonywania są uwzględniane w pierwszej kolejności.
+
+Algorytm składa się z następujących etapów:
+
+1. Wyznaczenie kolejności zadań zgodnie z przyjętą
+   metodą sortowania.
+2. Utworzenie początkowo pustego uszeregowania.
+3. Pobranie kolejnego zadania z uporządkowanej listy.
+4. Sprawdzenie wszystkich możliwych pozycji wstawienia
+   tego zadania do aktualnego uszeregowania.
+5. Wybór pozycji, dla której wartość $C_{\max}$
+   częściowego uszeregowania jest najmniejsza.
+6. Powtarzanie procedury do momentu uwzględnienia
+   wszystkich zadań.
+
+W naszej implementacji uwzględniliśmy cztery warianty
+porządkowania zadań:
+
+- **Suma malejąco** – klasyczny wariant NEH,
+  w którym zadania sortowane są według malejącej
+  sumy czasów wykonywania operacji.
+- **Suma rosnąco** – zadania sortowane są według
+  rosnącej sumy czasów wykonywania operacji.
+- **Najdłuższa operacja** – zadania sortowane są
+  malejąco według czasu ich najdłuższej operacji,
+  określonego jako:
+
+  $$
+  q_i = \max_{1 \leq j \leq m} p_{ij}
+  $$
+
+- **Kolejność losowa** – zadania rozpatrywane są
+  w kolejności wyznaczonej przez generator liczb
+  pseudolosowych.
+
+Zaletą algorytmu NEH jest stopniowe konstruowanie
+rozwiązania bez konieczności przeglądania wszystkich
+możliwych permutacji. Algorytm nie wymaga określania
+liczby iteracji ani dodatkowego kryterium stopu,
+ponieważ kończy działanie po wstawieniu wszystkich
+zadań do uszeregowania.
+
+Ograniczeniem metody jest zachłanny charakter
+podejmowanych decyzji oraz zależność wyniku od
+początkowej kolejności rozpatrywania zadań.
+Algorytm nie gwarantuje uzyskania optimum globalnego.
+Otrzymane rozwiązanie może jednak stanowić punkt
+początkowy dla innych metod optymalizacji,
+w szczególności algorytmów przeszukiwania lokalnego.
+
+<!-- DO UZUPEŁNIENIA PO OTRZYMANIU DANYCH:
+- wyniki NEH dla czterech metod porządkowania zadań,
+- analiza wyników dla PFSP 50, 100 i 200,
+- zestawienie minimalnego i średniego makespanu,
+- porównanie czasów obliczeń,
+- wykres wpływu metody sortowania na jakość rozwiązania,
+- wskazanie najlepszej metody sortowania dla każdej instancji,
+- interpretacja wyników i wnioski. -->
+
+## Porównanie rodzajów sąsiedztwa
+
+<!-- DO UZUPEŁNIENIA PO OTRZYMANIU DANYCH:
+- porównanie skuteczności ruchów swap, insert i invert,
+- porównanie średnich i minimalnych wartości makespanu,
+- analiza wpływu rodzaju sąsiedztwa na czas obliczeń,
+- porównanie wyników pomiędzy algorytmami i instancjami,
+- interpretacja uzyskanych zależności. -->
+
+## Wspinaczka z multistartem (IHC)
+
+Metoda wspinaczki (*Hill Climbing*, HC) jest metodą
+przeszukiwania lokalnego, polegającą na iteracyjnej
+poprawie aktualnego rozwiązania poprzez analizę
+jego sąsiedztwa.
+
+W naszej implementacji zastosowaliśmy strategię
+największej poprawy (*best improvement*), zgodnie
+z którą w każdej iteracji wybierane jest najlepsze
+spośród analizowanych rozwiązań sąsiednich:
 
 $$
-\min_{\pi \in S_n} C_{\max}(\pi)
+\pi^* =
+\arg\min_{\pi' \in Q(\pi)} C_{\max}(\pi')
 $$
 
-gdzie:
+gdzie $Q(\pi) \subseteq N(\pi)$ oznacza analizowany
+zbiór rozwiązań sąsiednich, który może obejmować
+pełne sąsiedztwo lub jego losową próbkę.
 
-- $n$ – liczba zadań,
-- $m$ – liczba maszyn,
-- $S_n$ – zbiór wszystkich permutacji $n$ zadań,
-- $\pi_k$ – zadanie znajdujące się na $k$-tej pozycji permutacji,
-- $p_{\pi_k,j}$ – czas wykonywania zadania $\pi_k$ na maszynie $j$,
-- $C_{k,j}$ – moment zakończenia odpowiedniej operacji.
+Przejście do rozwiązania sąsiedniego następuje
+wyłącznie wtedy, gdy spełniony jest warunek:
 
-Im mniejsza wartość $C_{\max}$, tym krótszy czas
-realizacji wszystkich zadań i tym lepsze rozwiązanie
-z punktu widzenia przyjętego kryterium optymalizacji.
+$$
+C_{\max}(\pi^*) < C_{\max}(\pi)
+$$
+
+Procedura kończy działanie w przypadku braku poprawy
+w analizowanym sąsiedztwie lub osiągnięcia maksymalnej
+liczby kroków wspinaczki.
+
+Istotnym ograniczeniem pojedynczego przebiegu metody
+HC jest zależność otrzymywanego rozwiązania od punktu
+początkowego oraz możliwość utknięcia w optimum
+lokalnym.
+
+W celu ograniczenia wpływu rozwiązania początkowego
+zastosowaliśmy wspinaczkę z multistartem
+(*Iterated Hill Climbing*, IHC). Metoda polega na
+wielokrotnym, niezależnym uruchamianiu wspinaczki
+lokalnej z różnych losowo wygenerowanych permutacji
+zadań.
+
+Algorytm realizuje następujące etapy:
+
+1. Wygenerowanie losowej permutacji początkowej.
+2. Wyznaczenie i ocena rozwiązań sąsiednich.
+3. Przejście do najlepszego sąsiada, jeżeli prowadzi
+   on do poprawy wartości funkcji celu.
+4. Powtarzanie przeszukiwania lokalnego aż do
+   spełnienia warunku zatrzymania wspinaczki.
+5. Ponowne uruchomienie procedury z nowej losowej
+   permutacji, aż do wykonania zadanej liczby startów.
+6. Zwrócenie najlepszego rozwiązania uzyskanego
+   we wszystkich przebiegach.
+
+W implementacji IHC uwzględniliśmy cztery parametry:
+
+- **Rodzaj sąsiedztwa** – operator wykorzystywany
+  do generowania rozwiązań sąsiednich
+  (`swap`, `insert`, `invert`).
+- **Liczba startów** – liczba niezależnych uruchomień
+  wspinaczki lokalnej.
+- **Maksymalna liczba kroków wspinaczki** – ograniczenie
+  liczby iteracji pojedynczego przebiegu HC.
+- **Liczba sprawdzanych sąsiadów** – określa wielkość
+  losowej próbki sąsiedztwa. Wartość 0 oznacza
+  przegląd pełnego sąsiedztwa.
+
+Zaletą podejścia wielostartowego jest możliwość
+przeszukiwania różnych obszarów przestrzeni rozwiązań.
+Zwiększenie liczby startów pozwala ograniczyć
+zależność wyniku od pojedynczej permutacji początkowej,
+wiąże się jednak ze wzrostem nakładu obliczeniowego.
+
+Wykorzystanie losowej próbki sąsiedztwa umożliwia
+ograniczenie liczby ocen funkcji celu w pojedynczej
+iteracji. Wiąże się jednak z ryzykiem pominięcia
+rozwiązań prowadzących do poprawy. W takim przypadku
+zakończenie wspinaczki nie musi oznaczać osiągnięcia
+optimum lokalnego względem pełnego sąsiedztwa.
+
+<!-- DO UZUPEŁNIENIA PO OTRZYMANIU DANYCH:
+- analiza wpływu rodzaju sąsiedztwa,
+- analiza wpływu liczby startów,
+- analiza wpływu maksymalnej liczby kroków wspinaczki,
+- porównanie pełnego sąsiedztwa z losowymi próbkami,
+- wykresy minimalnego i średniego makespanu,
+- porównanie czasów obliczeń,
+- wybór najlepszych konfiguracji parametrów,
+- interpretacja wyników dla PFSP 50, 100 i 200,
+- wnioski dotyczące skuteczności IHC. -->
+
+## Symulowane wyżarzanie (SA)
+
+Symulowane wyżarzanie (*Simulated Annealing*, SA) jest
+metaheurystyką probabilistyczną inspirowaną fizycznym
+procesem wyżarzania metali. W przeciwieństwie do metody
+wspinaczki algorytm dopuszcza przejście do rozwiązania
+o gorszej wartości funkcji celu, co umożliwia opuszczanie
+optimów lokalnych i eksplorację innych obszarów
+przestrzeni rozwiązań.
+
+W każdej iteracji generowane jest losowe rozwiązanie
+sąsiednie $\pi'$ aktualnej permutacji $\pi$.
+Następnie wyznaczana jest zmiana wartości funkcji celu:
+
+$$
+\Delta = C_{\max}(\pi') - C_{\max}(\pi)
+$$
+
+Rozwiązania poprawiające lub zachowujące dotychczasową
+wartość funkcji celu są akceptowane bezwarunkowo.
+Rozwiązania pogarszające mogą zostać zaakceptowane
+zgodnie z kryterium Metropolisa.
+
+Prawdopodobieństwo akceptacji rozwiązania sąsiedniego
+określa zależność:
+
+$$
+P_{\mathrm{acc}}(\Delta,T) =
+\begin{cases}
+1, & \Delta \leq 0, \\
+\exp\left(-\frac{\Delta}{T}\right), & \Delta > 0.
+\end{cases}
+$$
+
+gdzie $T$ oznacza aktualną temperaturę algorytmu.
+
+Wysoka temperatura zwiększa prawdopodobieństwo
+akceptacji pogorszeń, sprzyjając eksploracji przestrzeni
+rozwiązań. Wraz ze spadkiem temperatury prawdopodobieństwo
+to maleje, a algorytm stopniowo koncentruje się na
+poprawianiu aktualnego rozwiązania.
+
+### Wyznaczanie temperatury początkowej
+
+W naszej implementacji temperaturę początkową
+wyznaczamy na podstawie oszacowanej średniej wartości
+pogorszenia funkcji celu.
+
+W tym celu generujemy 100 losowych permutacji
+oraz odpowiadających im rozwiązań sąsiednich.
+Dla każdej pary obliczamy zmianę wartości funkcji
+celu, uwzględniając wyłącznie dodatnie wartości
+$\Delta$.
+
+Niech $\overline{\Delta^+}$ oznacza średnią wartość
+pogorszenia. Temperaturę początkową wyznaczamy
+na podstawie zależności:
+
+$$
+p_0 = \exp\left(
+-\frac{\overline{\Delta^+}}{T_0}
+\right)
+$$
+
+Po przekształceniu otrzymujemy:
+
+$$
+T_0 =
+-\frac{\overline{\Delta^+}}{\ln(p_0)}
+$$
+
+gdzie $p_0 \in (0,1)$ określa prawdopodobieństwo
+akceptacji pogorszenia o wielkości równej
+oszacowanemu średniemu pogorszeniu.
+
+Takie podejście pozwala dostosować temperaturę
+początkową do charakterystyki analizowanej instancji
+problemu oraz wybranego rodzaju sąsiedztwa.
+
+W przypadku braku dodatnich wartości $\Delta$
+w wygenerowanej próbce przyjmujemy temperaturę
+początkową równą 1.
+
+### Schemat chłodzenia i kryterium zatrzymania
+
+W implementacji zastosowaliśmy geometryczny schemat
+redukcji temperatury:
+
+$$
+T_{k+1} = \alpha T_k
+$$
+
+gdzie $\alpha \in (0,1)$ oznacza współczynnik chłodzenia,
+a $k$ numer epoki.
+
+Dla każdej wartości temperatury generowanych jest
+$L$ rozwiązań sąsiednich. Po zakończeniu danej epoki
+temperatura zostaje obniżona.
+
+Algorytm kończy działanie po wykonaniu zadanej
+liczby epok $K$. Temperatura po ostatniej redukcji
+wynosi zatem:
+
+$$
+T_K = T_0 \alpha^K
+$$
+
+Niezależnie od aktualnego rozwiązania algorytm
+przechowuje najlepszą znalezioną permutację.
+Pozwala to uniknąć utraty dobrego rozwiązania
+wskutek późniejszej akceptacji pogorszeń.
+
+### Wybór rozwiązania początkowego
+
+W ramach implementacji umożliwiliśmy zastosowanie
+dwóch sposobów inicjalizacji algorytmu:
+
+- losowej permutacji zadań,
+- permutacji uzyskanej za pomocą heurystyki NEH.
+
+Drugi wariant umożliwia rozpoczęcie przeszukiwania
+od rozwiązania skonstruowanego metodą zachłanną,
+zamiast od losowego punktu przestrzeni rozwiązań.
+
+Wprowadzenie tego mechanizmu pozwala zbadać wpływ
+jakości rozwiązania początkowego na końcową wartość
+funkcji celu oraz przebieg procesu optymalizacji.
+
+Ponieważ najlepsze rozwiązanie jest zapamiętywane
+od początku działania algorytmu, zwracana permutacja
+nie może mieć większego makespanu niż przekazane
+rozwiązanie początkowe.
+
+### Parametry algorytmu
+
+W naszej implementacji uwzględniliśmy następujące
+parametry:
+
+- **Rodzaj sąsiedztwa** – sposób generowania
+  rozwiązania sąsiedniego (`swap`, `insert`, `invert`).
+- **Parametr $p_0$** – określa temperaturę początkową
+  na podstawie oszacowanego średniego pogorszenia.
+- **Współczynnik chłodzenia $\alpha$** – określa
+  szybkość obniżania temperatury.
+- **Liczba prób $L$** – liczba rozwiązań generowanych
+  dla danej wartości temperatury.
+- **Liczba epok $K$** – określa liczbę etapów chłodzenia
+  i stanowi kryterium zatrzymania algorytmu.
+- **Rozwiązanie początkowe** – pozwala wybrać
+  pomiędzy startem losowym a startem od rozwiązania NEH.
+
+Podstawową zaletą symulowanego wyżarzania jest
+możliwość opuszczania optimów lokalnych dzięki
+probabilistycznej akceptacji pogorszeń.
+
+Ograniczeniem metody jest zależność skuteczności
+przeszukiwania od wzajemnego doboru parametrów.
+Zbyt szybkie chłodzenie może prowadzić do
+przedwczesnego ograniczenia eksploracji, natomiast
+zbyt wolne chłodzenie może utrudniać koncentrację
+na poprawianiu rozwiązania w ramach przyjętego
+budżetu obliczeniowego.
+
+<!-- DO UZUPEŁNIENIA PO OTRZYMANIU DANYCH:
+- analiza wpływu rodzaju sąsiedztwa,
+- analiza wpływu parametru p0,
+- analiza wpływu współczynnika chłodzenia alpha,
+- analiza wpływu liczby prób L,
+- analiza wpływu liczby epok,
+- porównanie startu losowego ze startem od NEH,
+- zbadanie niższych wartości p0 przy starcie od NEH,
+- wykresy minimalnego i średniego makespanu,
+- porównanie czasów obliczeń,
+- wybór najlepszych konfiguracji,
+- interpretacja wyników dla PFSP 50, 100 i 200,
+- wnioski dotyczące skuteczności SA. -->
+
+## Przeszukiwanie tabu (TS)
+
+<!-- Część kolegi. -->
+
+## Algorytm genetyczny (GA)
+
+<!-- Część kolegi. -->
+
+## Iteracyjny algorytm zachłanny (IG)
+
+<!-- Część kolegi. -->
+
+
+# Zastosowane usprawnienia
+
+## NEH + wspinaczka lokalna (NEH + HC)
+
+Pierwsze zastosowane usprawnienie polega na połączeniu
+heurystyki konstrukcyjnej NEH z metodą przeszukiwania
+lokalnego HC. W zaproponowanym podejściu rozwiązanie
+uzyskane za pomocą NEH stanowi punkt początkowy
+dla procedury wspinaczki.
+
+Algorytm NEH konstruuje rozwiązanie poprzez stopniowe
+wstawianie kolejnych zadań do uszeregowania, nie
+przeprowadza jednak dodatkowej optymalizacji kompletnej
+permutacji. Otrzymane rozwiązanie może zatem nadal
+zawierać możliwości lokalnej poprawy.
+
+Zastosowanie wspinaczki po zakończeniu działania NEH
+umożliwia sprawdzenie, czy zmiana kolejności zadań
+za pomocą operatorów sąsiedztwa prowadzi do dalszego
+zmniejszenia wartości funkcji celu.
+
+Procedura składa się z następujących etapów:
+
+1. Wyznaczenie rozwiązania początkowego za pomocą NEH.
+2. Przekazanie otrzymanej permutacji do algorytmu HC.
+3. Generowanie i ocenianie rozwiązań sąsiednich.
+4. Przejście do najlepszego analizowanego sąsiada,
+   jeżeli prowadzi on do zmniejszenia makespanu.
+5. Powtarzanie procedury aż do wystąpienia braku
+   poprawy w analizowanym sąsiedztwie lub osiągnięcia
+   limitu kroków wspinaczki.
+6. Zwrócenie końcowej permutacji.
+
+Ponieważ metoda wspinaczki akceptuje wyłącznie
+rozwiązania poprawiające wartość funkcji celu,
+spełniona jest zależność:
+
+$$
+C_{\max}(\pi_{\mathrm{NEH+HC}})
+\leq
+C_{\max}(\pi_{\mathrm{NEH}})
+$$
+
+Oznacza to, że zastosowanie usprawnienia nie może
+prowadzić do pogorszenia rozwiązania uzyskanego
+za pomocą bazowej heurystyki NEH.
+
+W ramach usprawnienia uwzględniliśmy następujące
+parametry:
+
+- metodę porządkowania zadań w algorytmie NEH,
+- rodzaj sąsiedztwa wykorzystywanego przez HC,
+- maksymalną liczbę kroków wspinaczki,
+- liczbę sprawdzanych sąsiadów.
+
+Zaletą zaproponowanego podejścia jest wykorzystanie
+rozwiązania konstrukcyjnego jako punktu początkowego
+przeszukiwania lokalnego, zamiast rozpoczynania
+poszukiwań od losowej permutacji.
+
+Dodatkowa optymalizacja wiąże się jednak ze wzrostem
+nakładu obliczeniowego i nie gwarantuje uzyskania
+ścisłej poprawy względem bazowego NEH. Skuteczność
+usprawnienia ocenimy na podstawie uzyskanych wartości
+makespanu oraz dodatkowego czasu obliczeń.
+
+<!-- DO UZUPEŁNIENIA PO OTRZYMANIU DANYCH:
+- porównanie bazowego NEH z NEH + HC dla tych samych
+  rozwiązań początkowych,
+- analiza skuteczności różnych rodzajów sąsiedztwa,
+- zestawienie minimalnego i średniego makespanu,
+- obliczenie procentowej poprawy względem NEH,
+- sprawdzenie, w ilu przypadkach uzyskano poprawę,
+- porównanie czasów obliczeń,
+- wykresy i tabele dla PFSP 50, 100 i 200,
+- ocena, czy dodatkowy nakład obliczeniowy jest uzasadniony,
+- wnioski dotyczące skuteczności usprawnienia. -->
+
+## Drugie usprawnienie
+
+<!-- Część kolegi. -->
+
+
+# Zbiorcze porównanie wszystkich algorytmów
+
+<!-- DO UZUPEŁNIENIA: ranking, porównanie z Solverem,
+jakość i powtarzalność rozwiązań. Część wspólna. -->
+
+## PFSP 50
+
+## PFSP 100
+
+## PFSP 200
+
+## Kompromis jakość vs czas
+
+
+# Wnioski końcowe
+
+<!-- DO UZUPEŁNIENIA po przeprowadzeniu wszystkich eksperymentów.
+Część wspólna. -->
