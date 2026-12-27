@@ -9,6 +9,9 @@ from projekt1.main import podsumuj, tabela, nowy_excel, zapisz
 
 
 POWTORZENIA = 3
+FINAL = 5
+ZIARNA = range(1, POWTORZENIA + 1)
+ZIARNA_FINAL = range(301,301 + FINAL)
 WYNIKI = Path(__file__).resolve().parent.parent / "wyniki" / "projekt2"
 RUCHY = ["swap", "insert", "invert"]
 SORTOWANIA = ["suma_malejaco", "suma_rosnaco", 
@@ -45,11 +48,17 @@ PLANY = {
     "NEH+HC": dict(sortowanie=SORTOWANIA, rodzaj=RUCHY,
                    limit_krokow=[10, 30, 60, 100], probka=[100, 300, 500, 1000]),
 }
+DLUZEJ = {
+    "IHC": dict(restarty=20),
+    "SA": dict(L=400, epoki=350),
+    "TS": dict(iteracje=800),
+    "GA": dict(pokolenie=400),
+    "IG": dict(cykle=400),
+}
 
-
-def zbadaj(P, alg, etap, ustawienia):
+def zbadaj(P, alg, etap, ustawienia, ziarna = ZIARNA):
     proby = []
-    for ziarno in range (1, POWTORZENIA + 1):
+    for ziarno in ziarna:
         rng = random.Random(ziarno)
         start = perf_counter()
         t = ALGORYTMY[alg](P,rng,**ustawienia)
@@ -64,13 +73,22 @@ def zbadaj(P, alg, etap, ustawienia):
 def eksperymenty(P):
     serie = []
     for alg, plan in PLANY.items():
-        baza= BAZY[alg]
-        serie.append(zbadaj(P,alg,"baza",baza))
+        baza = BAZY[alg]
+        wzorzec = zbadaj(P, alg, "baza", baza)
+        serie.append(wzorzec)
+        najlepsze = baza.copy()
         for parametr, wartosci in plan.items():
+            porownanie = [wzorzec]
             for w in wartosci:
                 if w != baza[parametr]:
                     ustawienia = baza | {parametr: w}
-                    serie.append(zbadaj(P,alg,f"{parametr}={w}", ustawienia))
+                    seria = zbadaj(P, alg, f"{parametr}={w}", ustawienia)
+                    serie.append(seria)
+                    porownanie.append(seria)
+            zwyciezca = min(porownanie, key=lambda s: s["srednia"])
+            najlepsze[parametr] = zwyciezca["ustawienia"][parametr]
+        najlepsze = najlepsze | DLUZEJ.get(alg, {})
+        serie.append(zbadaj(P, alg, "Finał", najlepsze, ZIARNA_FINAL))
     return serie
                 
 def eksport(serie,nazwa):
@@ -107,5 +125,8 @@ if __name__ == "__main__":
     najlepsza = min(serie, key=lambda s: s["srednia"])
     print("Najlepsza średnia:", najlepsza["alg"], najlepsza["etap"], najlepsza["srednia"])
     print("Kolejność:", najlepsza["trasa"])
+    for s in serie:
+        if s["etap"] == "Finał":
+            print(s["alg"], s["minimum"], s["srednia"], s["ustawienia"])
     plik = eksport(serie, "Proba_losowa_dane.xlsx")
     print("Zapisano do pliku:", plik)
