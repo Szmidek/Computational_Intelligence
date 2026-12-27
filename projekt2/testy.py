@@ -47,13 +47,50 @@ PLANY = {
 }
 
 
+def zbadaj(P, alg, etap, ustawienia):
+    proby = []
+    for ziarno in range (1, POWTORZENIA + 1):
+        rng = random.Random(ziarno)
+        start = perf_counter()
+        t = ALGORYTMY[alg](P,rng,**ustawienia)
+        sekundy = perf_counter() - start
+        makespan = sprawdz(t,P)
+        proby.append((ziarno,makespan,sekundy, [int(z) + 1 for z in t]))
+    s = podsumuj(len(P), alg, etap, ustawienia, proby)
+    print(f"{len(P):3} | {alg:6} | {etap:30} | min {s['minimum']} | "
+          f"średnia {s['srednia']:.1f} | czas {s['czas']:.3f} s", flush=True)
+    return s
+
+def eksperymenty(P):
+    serie = []
+    for alg, plan in PLANY.items():
+        baza= BAZY[alg]
+        serie.append(zbadaj(P,alg,"baza",baza))
+        for parametr, wartosci in plan.items():
+            for w in wartosci:
+                if w != baza[parametr]:
+                    ustawienia = baza | {parametr: w}
+                    serie.append(zbadaj(P,alg,f"{parametr}={w}", ustawienia))
+    return serie
+                
+
+
+
+
+
+
+
+
+
 if __name__ == "__main__":
-    P = losowe_dane(20, 5, 1)
-    for alg in ALGORYTMY:
-        t = ALGORYTMY[alg](P, random.Random(1), **BAZY[alg])
-        ile = 1
-        for parametr, wartosci in PLANY[alg].items():
-            if BAZY[alg][parametr] not in wartosci:
-                print("BRAK WARTOŚCI BAZOWEJ:", alg, parametr)
-            ile += len(wartosci) - 1
-        print(alg, "makespan:", sprawdz(t, P), "| ustawień do sprawdzenia:", ile)
+    P = losowe_dane(50, 10, 1)
+    sprawdz(ts(P, random.Random(1)), P)
+
+    start = perf_counter()
+    serie = eksperymenty(P)
+    print("Liczba serii:", len(serie))
+    print("Czas całości:", round(perf_counter() - start, 1), "s")
+
+    najlepsza = min(serie, key=lambda s: s["srednia"])
+    print("Najlepsza średnia:", najlepsza["alg"], najlepsza["etap"], najlepsza["srednia"])
+    print("Kolejność:", najlepsza["trasa"])
