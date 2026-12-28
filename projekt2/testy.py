@@ -17,17 +17,19 @@ RUCHY = ["swap", "insert", "invert"]
 SORTOWANIA = ["suma_malejaco", "suma_rosnaco", 
              "najdluzsza_operacja", "losowo"]
 
-ALGORYTMY = {"NEH": neh, "IHC": ihc, "SA": sa,"TS": ts, 
-             "GA": ga, "IG": ig, "NEH+HC": neh_hc}
+STARTY = ["losowo", "NEH"]
+
+ALGORYTMY = {"NEH": neh, "IHC": ihc, "SA": sa, "TS": ts,
+             "GA": ga, "IG": ig, "NEH+HC": neh_hc, "SA+NEH": sa}
 
 BAZY = {
     "NEH": dict(sortowanie="suma_malejaco"),
     "IHC": dict(rodzaj="insert", restarty=5, limit_krokow=100, probka=300),
-    "SA": dict(rodzaj="insert", p0=0.8, alpha=0.97, L=100, epoki=150),
-    "TS": dict(rodzaj="insert", iteracje=200, tabu=10, probka=500),
+    "SA": dict(rodzaj="insert", p0=0.8, alpha=0.97, L=100, epoki=150, start="losowo"),
+    "TS": dict(rodzaj="insert", iteracje=200, tabu=10, probka=500, start="losowo"),
     "GA": dict(rodzaj="insert", selekcja="turniej", krzyzowanie="OX", pm=0.2,
-               populacja=60, pokolenie=120),
-    "IG": dict(rodzaj="insert", usun=4, cykle=100, probka=200),
+               populacja=60, pokolenie=120, start="losowo"),
+    "IG": dict(rodzaj="insert", usun=4, cykle=100, probka=200, start="losowo"),
     "NEH+HC": dict(sortowanie="suma_malejaco", rodzaj="insert",
                    limit_krokow=100, probka=300),
 }
@@ -35,33 +37,48 @@ PLANY = {
     "NEH": dict(sortowanie=SORTOWANIA),
     "IHC": dict(rodzaj=RUCHY, restarty=[1, 3, 5, 10],
                 limit_krokow=[10, 30, 60, 100], probka=[100, 300, 500, 1000]),
-    "SA": dict(rodzaj=RUCHY, p0=[0.5, 0.7, 0.8, 0.9],
+     "SA": dict(rodzaj=RUCHY, p0=[0.05, 0.2, 0.5, 0.8],
                alpha=[0.90, 0.95, 0.97, 0.99], L=[50, 100, 200, 400],
-               epoki=[50, 100, 150, 300]),
+               epoki=[50, 100, 150, 300], start=STARTY),
     "TS": dict(rodzaj=RUCHY, iteracje=[50, 100, 200, 400],
-               tabu=[5, 10, 20, 50], probka=[100, 300, 500, 1000]),
+               tabu=[5, 10, 20, 50], probka=[100, 300, 500, 1000], start=STARTY),
     "GA": dict(rodzaj=RUCHY, selekcja=["turniej", "ruletka", "ruletka2", "ranking"],
                krzyzowanie=["OX", "PMX", "CX"], pm=[0.05, 0.2, 0.5, 0.9],
-               populacja=[30, 60, 90, 120], pokolenie=[60, 120, 180, 240]),
+               populacja=[30, 60, 90, 120], pokolenie=[60, 120, 180, 240], start=STARTY),
     "IG": dict(rodzaj=RUCHY, usun=[2, 4, 6, 8],
-               cykle=[25, 50, 100, 200], probka=[100, 200, 500, 1000]),
+               cykle=[25, 50, 100, 200], probka=[100, 200, 500, 1000], start=STARTY),
     "NEH+HC": dict(sortowanie=SORTOWANIA, rodzaj=RUCHY,
                    limit_krokow=[10, 30, 60, 100], probka=[100, 300, 500, 1000]),
 }
+
+BAZY["SA+NEH"] = BAZY["SA"] | dict(start="NEH", p0=0.05)
+PLANY["SA+NEH"] = dict(p0=[0.05, 0.2, 0.5, 0.8])
+
 DLUZEJ = {
     "IHC": dict(restarty=20),
     "SA": dict(L=400, epoki=350),
     "TS": dict(iteracje=800),
     "GA": dict(pokolenie=400),
     "IG": dict(cykle=400),
+    "SA+NEH": dict(L=400, epoki=350),
 }
+
+def przygotuj(P, ustawienia):
+    parametry = ustawienia.copy()
+    if "start" in parametry:
+        if parametry["start"] == "NEH":
+            parametry["start"] = neh(P)
+        else:
+            parametry["start"] = None
+    return parametry
 
 def zbadaj(P, alg, etap, ustawienia, ziarna = ZIARNA):
     proby = []
     for ziarno in ziarna:
         rng = random.Random(ziarno)
         start = perf_counter()
-        t = ALGORYTMY[alg](P,rng,**ustawienia)
+        parametry = przygotuj(P, ustawienia)
+        t = ALGORYTMY[alg](P, rng, **parametry)
         sekundy = perf_counter() - start
         makespan = sprawdz(t,P)
         proby.append((ziarno,makespan,sekundy, [int(z) + 1 for z in t]))
