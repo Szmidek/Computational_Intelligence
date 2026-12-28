@@ -504,8 +504,69 @@ poprzez ponowne obliczenie wartości makespanu.
 
 ## Zakres badanych parametrów
 
-<!-- DO UZUPEŁNIENIA: tabela parametrów wszystkich algorytmów
-po ustaleniu ostatecznych konfiguracji eksperymentów. -->
+Dla każdej z trzech instancji problemu zaplanowaliśmy
+analizę wpływu wybranych parametrów na wartość funkcji
+celu oraz czas obliczeń. Zakres badanych parametrów
+dostosowaliśmy do specyfiki poszczególnych algorytmów.
+
+W @tbl-parametry zestawiono wartości parametrów
+uwzględnione w podstawowej analizie. Pogrubieniem
+oznaczono wartości bazowe, które pozostają niezmienione
+podczas badania wpływu pozostałych parametrów.
+
+| Algorytm | Badany parametr | Analizowane wartości |
+|:---------|:----------------|:---------------------|
+| **NEH** | Metoda porządkowania zadań | **Suma malejąco**, suma rosnąco, najdłuższa operacja, losowo |
+| **IHC** | Rodzaj sąsiedztwa | Swap, **Insert**, Invert |
+| | Liczba startów | 1, 3, **5**, 10 |
+| | Maksymalna liczba kroków wspinaczki | 10, 30, 60, **100** |
+| | Liczba sprawdzanych sąsiadów | 100, **300**, 500, 1000 |
+| **SA** | Rodzaj sąsiedztwa | Swap, **Insert**, Invert |
+| | Parametr temperatury początkowej $p_0$ | 0,05 · 0,20 · 0,50 · **0,80** |
+| | Współczynnik chłodzenia $\alpha$ | 0,90 · 0,95 · **0,97** · 0,99 |
+| | Liczba prób dla jednej temperatury $L$ | 50, **100**, 200, 400 |
+| | Liczba epok | 50, 100, **150**, 300 |
+| | Rozwiązanie początkowe | **Losowe**, NEH |
+| **TS** | Rodzaj sąsiedztwa | Swap, **Insert**, Invert |
+| | Liczba iteracji | 50, 100, **200**, 400 |
+| | Długość zakazu tabu | 5, **10**, 20, 50 |
+| | Liczba sprawdzanych sąsiadów | 100, 300, **500**, 1000 |
+| | Rozwiązanie początkowe | **Losowe**, NEH |
+| **GA** | Rodzaj mutacji | Swap, **Insert**, Invert |
+| | Metoda selekcji | **Turniejowa**, ruletkowa I, ruletkowa II, rankingowa |
+| | Metoda krzyżowania | **OX**, PMX, CX |
+| | Prawdopodobieństwo mutacji $p_m$ | 0,05 · **0,20** · 0,50 · 0,90 |
+| | Wielkość populacji | 30, **60**, 90, 120 |
+| | Liczba pokoleń | 60, **120**, 180, 240 |
+| | Rozwiązanie początkowe | **Losowe**, NEH |
+| **IG** | Rodzaj sąsiedztwa | Swap, **Insert**, Invert |
+| | Liczba usuwanych zadań | 2, **4**, 6, 8 |
+| | Liczba cykli | 25, 50, **100**, 200 |
+| | Liczba sprawdzanych sąsiadów | 100, **200**, 500, 1000 |
+| | Rozwiązanie początkowe | **Losowe**, NEH |
+| **NEH+HC** | Metoda porządkowania zadań | **Suma malejąco**, suma rosnąco, najdłuższa operacja, losowo |
+| | Rodzaj sąsiedztwa | Swap, **Insert**, Invert |
+| | Maksymalna liczba kroków wspinaczki | 10, 30, 60, **100** |
+| | Liczba sprawdzanych sąsiadów | 100, **300**, 500, 1000 |
+| **SA+NEH** | Parametr temperatury początkowej $p_0$ | **0,05** · 0,20 · 0,50 · 0,80 |
+
+: Zestawienie parametrów badanych algorytmów oraz ich wartości. {#tbl-parametry}
+
+Dodatkowo dla algorytmów SA, TS, GA oraz IG
+uwzględniliśmy wpływ jakości rozwiązania początkowego,
+porównując inicjalizację losową z wykorzystaniem
+rozwiązania uzyskanego za pomocą heurystyki NEH.
+
+W przypadku algorytmu SA zaplanowaliśmy również osobną
+serię eksperymentów (SA+NEH), pozwalającą ocenić wpływ
+temperatury początkowej przy inicjalizacji rozwiązaniem
+wyznaczonym przez NEH.
+
+<!-- DO WERYFIKACJI PO PRZEPROWADZENIU EKSPERYMENTÓW:
+- sprawdzić zgodność tabeli z ostatecznym planem badań,
+- uwzględnić ewentualne rozszerzenie zakresów parametrów,
+- zweryfikować konfiguracje bazowe,
+- zmienić opis planowanych badań na czas przeszły. -->
 
 ## Uwagi metodyczne i szczegóły implementacji
 
@@ -977,6 +1038,18 @@ makespanu oraz dodatkowego czasu obliczeń.
 
 <!-- Część kolegi. -->
 
+# Automatyczne strojenie parametrów SA (Optuna)
+
+<!-- ROZDZIAŁ OPCJONALNY:
+- określenie zakresu optymalizowanych parametrów,
+- opis metodyki automatycznego strojenia,
+- zestawienie konfiguracji uzyskanych za pomocą Optuny,
+- porównanie z ręcznym doborem parametrów,
+- analiza jakości rozwiązań oraz czasu obliczeń.
+
+Do uzupełnienia w przypadku przeprowadzenia
+dodatkowych eksperymentów. W przeciwnym razie
+usunąć rozdział przed oddaniem projektu. -->
 
 # Zbiorcze porównanie wszystkich algorytmów
 
