@@ -192,20 +192,20 @@ if __name__ == "__main__":
         print("NEH + HC:", sprawdz(wynik, P))
 
 
-print("\nSA ze startem od NEH:")
+    print("\nSA ze startem od NEH:")
 
-P = losowe_dane(50, 5, 1)
-rng = random.Random(1)
+    P = losowe_dane(50, 5, 1)
+    rng = random.Random(1)
 
-start = neh(P)
-kopia = start.copy()
+    start = neh(P)
+    kopia = start.copy()
 
-wynik = sa(P, rng, start=start)
+    wynik = sa(P, rng, start=start)
 
-print("Makespan NEH:", sprawdz(start, P))
-print("Makespan SA:", sprawdz(wynik, P))
-print("Wynik nie gorszy:", cmax(np.array(wynik), P)
-        <= cmax(np.array(kopia), P))
-print("Start bez zmian:", start == kopia)
+    print("Makespan NEH:", sprawdz(start, P))
+    print("Makespan SA:", sprawdz(wynik, P))
+    print("Wynik nie gorszy:", cmax(np.array(wynik), P)
+    <= cmax(np.array(kopia), P))
+    print("Start bez zmian:", start == kopia)
 
         
